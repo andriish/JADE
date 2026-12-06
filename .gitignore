@@ -17,3 +17,4 @@ doc/Note/*.toc
 doc/Note/*.failed
 test/src/Testing/
 doc/Note/JADE2026-draft.pdf
+__pycache__/
