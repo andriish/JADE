@@ -64,6 +64,15 @@ C
 *      WRITE(6,4321) II,NCLST,NWPCL,II,NCLST,NWPCL
 * 4321 FORMAT('  debug  2x(II NCLST NWPCL) ',3I12,4X,3(Z8,2X))
 *                  
+*                  Bounds check: a damaged bank (found in JAD151/file004)
+*                  has a garbage count, which made the loops below run
+*                  past the event buffer
+      IF(NCLST.GT.2000.OR.II+NCLST.GT.524000) THEN
+        WRITE(6,4546) NCLST
+ 4546   FORMAT(' PRILGCL WARNING: corrupt LGCL bank, NCLST = ',I12,
+     $         ', bank not printed')
+        GO TO 9999
+      ENDIF
       IF(NCLST.LE.0) THEN
         WRITE(6,4545)
  4545   FORMAT('  No LG Clusters! ')
