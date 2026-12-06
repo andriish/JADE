@@ -39,12 +39,18 @@ one() {
   # the Fortran runtime reads the FPACK files in the native byte order (as for fptobos)
   GFORTRAN_CONVERT_UNIT=native F_UFMTENDIAN= FORT_CONVERT_UNIT=native "$JADEDATAINFO_EXE" "$f" < /dev/null > "$res.log" 2>&1
   rc=$?
+  # a file of ZE4V events has no HEAD bank: ze4vdatainfo (next to jadedatainfo) reads it
+  if ! grep -q "^RUNTAB *[0-9]" "$res.log" && [ -x "$ZE4VDATAINFO_EXE" ]; then
+    GFORTRAN_CONVERT_UNIT=native F_UFMTENDIAN= FORT_CONVERT_UNIT=native "$ZE4VDATAINFO_EXE" "$f" < /dev/null > "$res.log" 2>&1
+    rc=$?
+  fi
   rows=$(awk -v t="$tape" -v n="$name" '$1=="RUNTAB" && $2 ~ /^[0-9]+$/ {print t, n, $2, $3, $4, $5}' "$res.log")
   if [ $rc -ne 0 ] || [ -z "$rows" ]; then echo "$f (exit code $rc)" > "$res.failed"; fi
   [ -n "$rows" ] && echo "$rows" > "$res.rows"
   echo "$tape/$name: $(echo "$rows" | grep -c .) run(s), exit code $rc"
 }
-export -f one; export WORK JADEDATAINFO_EXE
+ZE4VDATAINFO_EXE="$(dirname "$JADEDATAINFO_EXE")/ze4vdatainfo"
+export -f one; export WORK JADEDATAINFO_EXE ZE4VDATAINFO_EXE
 
 find -L "$TAPES" -type f -name 'file*' | sort | xargs -P "$JOBS" -I{} bash -c 'one "$@"' _ {}
 

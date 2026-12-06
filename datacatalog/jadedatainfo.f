@@ -43,12 +43,20 @@ C label names the stages that occur, joined by "+", in the order RAW,
 C REDUC1, REDUC2: RAW, REDUC1, REDUC2, RAW+REDUC1, RAW+REDUC2,
 C REDUC1+REDUC2 or RAW+REDUC1+REDUC2 (NONE if there is no event).
 C
-C usage: jadedatainfo <FPACK file> [<byte swapping: 0 or 1>]
+C With the third argument "events" it also prints, for every event with
+C a bank HEAD, a line
+C   EVENT run event_number flag stage
+C and, for every bank of the event except HEAD, a line
+C   EVBANK run event_number name nr n_words checksum
+C (nr: the number of the bank, the checksum of its words), to compare
+C the same events in files of different stages (test/raw_compare.sh).
+C
+C usage: jadedatainfo <FPACK file> [<byte swapping: 0 or 1> [events]]
 C Exit code 0 if at least one event was read.
 C-----------------------------------------------------------------------
       IMPLICIT NONE
       INTEGER MRUN
-      PARAMETER (MRUN=1000)
+      PARAMETER (MRUN=30000)
       INTEGER IEVENT(525000)
       INTEGER*2 HEV(1050000)
       COMMON /CEVENT/ IEVENT
@@ -66,12 +74,15 @@ C-----------------------------------------------------------------------
       INTEGER IDMIN(MRUN), IDMAX(MRUN), IDATE, IY, IM, ID
       INTEGER IBYTSW
       INTEGER IOS, NEVT, IRUN, IBM, I, J, LB, IPOS, IUNPFL, IHEAD
-      INTEGER NHEAD
+      INTEGER NHEAD, NLOST
       INTEGER ILEV, IFLAG, IPATR, ILGCL, NLV(0:2,MRUN), NLVF(0:2)
       CHARACTER*4 BNAME
       CHARACTER*20 CLEV
       CHARACTER*256 FNAME
       CHARACTER*16 CSWAP
+      CHARACTER*16 CEVTS
+      INTEGER JEV, IEVN, IW1, NW, KNR
+      INTEGER*8 ICHK
       DOUBLE PRECISION ESUM
 
       CALL GET_COMMAND_ARGUMENT(1,FNAME)
@@ -101,7 +112,11 @@ C is 1 on a little-endian host), or as given by the second argument
           STOP 2
         ENDIF
       ENDIF
+      JEV=0
+      CALL GET_COMMAND_ARGUMENT(3,CEVTS)
+      IF (CEVTS.EQ.'events') JEV=1
       NRUN=0
+      NLOST=0
       NEVT=0
       ESUM=0.D0
       NLVF(0)=0
@@ -147,6 +162,28 @@ C The processing stage of the event
       IF (IFLAG.NE.0 .OR. IPATR.NE.0) ILEV=1
       IF (ILGCL.NE.0) ILEV=2
       NLVF(ILEV)=NLVF(ILEV)+1
+      IF (JEV.EQ.1) THEN
+        IF (HEV(2*IHEAD+29).GE.500 .AND. HEV(2*IHEAD+29).LE.30000) THEN
+          IEVN=HEV(2*IHEAD+11)
+        ELSE
+          IEVN=HEV(2*IHEAD+12)
+        ENDIF
+        WRITE(*,'(A,I8,I8,I4,I3)') 'EVENT',IRUN,IEVN,IFLAG,ILEV
+        DO 18 LB=1,N2-1
+          IPOS=KB(LB)
+          BNAME=CHASCI(IEVENT(IPOS+1))
+          IF (BNAME.EQ.'HEAD') GO TO 18
+          NW=KB(LB+1)-IPOS-4
+          KNR=IEVENT(IPOS+2)
+          ICHK=0
+          DO 17 IW1=IPOS+5,IPOS+4+NW
+            ICHK=MOD(ICHK*31+IAND(INT(IEVENT(IW1),8),4294967295_8),
+     $               2147483647_8)
+   17     CONTINUE
+          WRITE(*,'(A,I8,I8,1X,A,I4,I8,I12)') 'EVBANK',IRUN,IEVN,
+     $      BNAME,KNR,NW,ICHK
+   18   CONTINUE
+      ENDIF
       IF (IY.GT.0 .AND. IY.LT.100) IY=IY+1900
       IDATE=IY*10000+IM*100+ID
       NEVT=NEVT+1
@@ -172,6 +209,10 @@ C The processing stage of the event
         NLV(1,NRUN)=0
         NLV(2,NRUN)=0
         NLV(ILEV,NRUN)=1
+      ELSE
+        NLOST=NLOST+1
+        IF (NLOST.EQ.1) WRITE(*,*) 'jadedatainfo WARNING: more than ',
+     $     MRUN,' runs, events of the further runs are not counted'
       ENDIF
       GO TO 10
   900 CONTINUE

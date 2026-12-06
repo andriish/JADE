@@ -11,8 +11,9 @@ energies). The tapes themselves are not part of the repository (about 620 GB); t
 
 | file | content |
 |---|---|
-| `jade_tapes.sqlite` | the scan results for all 2863 tape files of the record 26999 (62 MB): the tables `files`, `runs`, `tapes`, `selections` (see below) |
+| `jade_tapes.sqlite` | the scan results for all 2863 tape files of the record 26999 (250 MB): the tables `files`, `runs`, `tapes`, `selections` (see below) |
 | `manage_jade_data.py` | the Python 3 script that scans the tapes, fills and reads the database and writes the dataset records: the commands `fetch-files`, `scan`, `import-scan`, `classify`, `summary`, `records`. Installed as the command `<prefix>/bin/manage_jade_data` |
+| `ze4vdatainfo.f` | the same for the files with events in the ZE4V format (no HEAD bank), see the notes below; built and installed with `jadedatainfo` |
 | `jadedatainfo.f`, `CMakeLists.txt` | the program `jadedatainfo`: the runs, the numbers of events, the beam and centre-of-mass energies and the range of the dates of every run of a raw data file (FPACK), read directly with the unpacking routines of `fptobos`; the lines `RUNTAB run events Ebeam Ecm dmin dmax`. It is a part of the top-level project (`add_subdirectory(datacatalog)`, `-DJADE_BUILD_DATACATALOG=OFF` leaves it out together with the script), installed to `<prefix>/bin`, and used by the tests (`JADEDATAINFO_DATA_1`, `INFO_COMPARE_DATA_1`). |
 
 ## Requirements
@@ -79,12 +80,19 @@ joined by `+` in the order RAW, REDUC1, REDUC2: `RAW`, `REDUC1`, `REDUC2`, `RAW+
 `RAW+REDUC1+REDUC2` (`NONE` without events); so a file with some events that have no `PATR` among reconstructed ones is
 `RAW+REDUC1`, not just "mixed".
 
+`jadedatainfo <file> <swap> events` also prints, per event, the line `EVENT run event flag stage` and per bank (except HEAD) a
+line `EVBANK run event name nr n_words checksum`, to compare the same events in files of different stages. The test
+`RAW_REDUC1_COMPARE_1` does this for the raw file `test/jadetapes/JAD152/file006_slice` (6 records of `JAD152/file006`, 166 kB,
+30 events of the runs 17993-18008, flag 0, no `PATR`) and the REDUC1 sample file `JAD073/file006`: 7 events (run 18008) are in
+both, and all their banks of the raw file are the same words in the REDUC1 file, except `JETC`: REDUC1 keeps the raw `JETC` as
+bank number 1 and has a changed (calibrated) `JETC` as number 0. `superv` run on the raw file (`FPTOBOS_RAW_1`, `SUPERV_RAW_1`)
+redoes the pattern recognition (`PATR_REDONE_RAW_1`): see `AGENTS.md`.
+
 Status and limits: the rule was derived from the banks of one file of each of 11 tapes (e.g. JAD010, 024, 027, 101, 152:
 `RAW`; JAD030, 071, 090: `REDUC1`; JAD146, 147, 172: `REDUC2`) and is not checked against a documented label; the notes do
 not say which tape holds which stage, and the presence of `LGCL` as the mark of REDUC2 is an assumption (the second reduction
 note describes a cluster check, the bank may also be written by other processing). The values of the flag (mostly 1, some 8
-and 9) are not decoded. The stage is not yet stored in the database (`files`, `runs`): it needs a new scan with this version of
-`jadedatainfo`.
+and 9) are not decoded. The stage is stored in the database (`files`, `runs`, `tapes`).
 
 ## The SQLite database
 
@@ -104,7 +112,8 @@ and 9) are not decoded. The stage is not yet stored in the database (`files`, `r
 | `rc` | integer | the exit code of the scan program (0: ok; 139, 143, 1 for the three files that could not be read) |
 | `scan_time`, `scan_program` | text | time of the scan (UTC) and the program used (`jadedatainfo`; `fpdate`, its former name, in the rows of the database as it was made) |
 | `scan_output` | text | the `RUNTAB` lines and the other lines of the program that were kept (the raw result; `runs` is made from it) |
-| `nevents` | integer | the events with a HEAD bank |
+| `format` | text | `BOS`: events with banks and a HEAD bank (read by `jadedatainfo`); `ZE4V`: events in the compressed ZE4V format, without HEAD (read by `ze4vdatainfo`; `JAD174/file006`) |
+| `nevents` | integer | the events with a HEAD bank (for `ZE4V` files the events with a ZE4V bank) |
 | `nruns`, `run_min`, `run_max` | integer | the number of distinct runs and the first and last run number |
 | `ecm_min`, `ecm_max` | real | the range of the mean centre-of-mass energies of the runs in GeV, of the runs with Ecm >= 5 GeV |
 | `date_min`, `date_max` | integer | the range of the dates `YYYYMMDD` in the HEAD banks, of the runs with a year between 1978 and 1990 |
@@ -169,11 +178,19 @@ runs that are on many tapes:
 
 ## Notes
 
-- Three files could not be read: `JAD151/file004` (`jadedatainfo` crashes), `JAD162/file001` (hangs after 128 kB), `JAD174/file006`
-  (no event with a HEAD bank); they have `scanned = 0`.
+- Three files used to fail. `JAD151/file004` (crash) and `JAD162/file001` (endless loop) have a damaged bank each (`LGCL`
+  with a garbage cluster count, `PATR` with a garbage track count) that the print routines of `fptobos` followed past the
+  event buffer; they now warn (`PRILGCL WARNING`, `PRIPATR WARNING`) and skip the bank, and both files are read completely
+  (18,268 and 25,858 events). `JAD174/file006` has events in the compressed ZE4V format (72,809 events, 12,053 runs, run and
+  event number and beam energy in the bank ZE4V, no date, no processing stage); the program `ze4vdatainfo` reads such files
+  (same output lines as `jadedatainfo` plus `FILEFORMAT ZE4V`), and `scan` tries it for a file in which `jadedatainfo` finds
+  no run. The files cannot be reconstructed again (no raw data in them). In a ZE4V file `dmin = dmax = 0`, the stage is
+  `ZE4V`, and its runs have no `n_raw`/`n_reduc1`/`n_reduc2`; the stage of a tape is computed from its `BOS` files only.
+- The run table of `jadedatainfo` had 1000 entries, and the events of further runs of a file were dropped silently (228 files
+  had exactly 1000 runs). It has 30000 entries now and the program warns if it overflows; the 228 files were scanned again.
 - `records` writes the JSON records in the layout of the repository of the CERN Open Data portal (default directory
   `data/records`; the metadata of the records, e.g. the publisher and the licence of the data, are in the script).
-- The database is 62 MB and is not committed to git (`datacatalog/*.sqlite` is in `.gitignore`): it is a local result of the
+- The database is 250 MB and is not committed to git (`datacatalog/*.sqlite` is in `.gitignore`): it is a local result of the
   scan. To update it run the scan and `classify` again.
 - The facts about the tapes that were derived from the database (the years and the energies, the overlaps, the event counts,
   the number of the events that are not collisions) are in `AGENTS.md`, the section "Data tapes".

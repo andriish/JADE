@@ -308,7 +308,7 @@ The directory ``datacatalog/`` has the catalogue of the archived JADE data tapes
 CERN Open Data record 26999, about 620 GB, not part of the repository): an SQLite database (made locally, not committed) with the runs, the numbers of
 events, the beam energies, the dates and the selections of all 2863 tape files (tables ``files``, ``runs``, ``tapes`` and
 ``selections``), and the tools that made it. ``jadedatainfo`` (``datacatalog/jadedatainfo.f``, built and installed with the JADE software and used by the tests) reads
-every tape file once, ``manage_jade_data`` (a Python script, installed with the software) loads the result, derives the tapes and the selections, prints an
+every tape file once (``ze4vdatainfo``, built and installed with it, reads the file with events in the compressed ZE4V format), ``manage_jade_data`` (a Python script, installed with the software) loads the result, derives the tapes and the selections, prints an
 overview and writes the dataset records of the Open Data portal. The
 tools need Python 3 with ``sqlite3`` (see the dependencies above); reading the database does not
 need the JADE software. The layout of the tables, the commands and the way to query the database are in

@@ -66,7 +66,7 @@ option(JADE_BUILD_CONVERT "Build convert (HepMC3 -> JADE)" ON)
 option(JADE_BUILD_JTUPLE  "Build jtuple" ON)
 option(JADE_BUILD_FPTOBOS "Build fptobos and unpjad" ON)
 option(JADE_BUILD_H2ROOT  "Build jade_h2root (h2root with the 64 bit fix)" ON)
-option(JADE_BUILD_DATACATALOG "Build jadedatainfo (the run table of a raw data file, datacatalog/)" ON)
+option(JADE_BUILD_DATACATALOG "Build jadedatainfo and ze4vdatainfo (the run table of a raw data file, or of a file of ZE4V events, datacatalog/)" ON)
 
 ########################################################################
 # the parts, in the order of the dependencies: jtuple and fptobos link the libraries of jadesoft

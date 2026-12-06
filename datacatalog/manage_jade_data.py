@@ -187,6 +187,7 @@ CREATE TABLE IF NOT EXISTS files (
     n_raw INTEGER,             -- events per processing stage (README: the processing stage)
     n_reduc1 INTEGER,
     n_reduc2 INTEGER,
+    format TEXT,               -- BOS: banks with HEAD (jadedatainfo); ZE4V: compressed events, no HEAD (ze4vdatainfo)
     PRIMARY KEY (tape, file)
 );
 CREATE TABLE IF NOT EXISTS runs (
@@ -220,7 +221,8 @@ CREATE TABLE IF NOT EXISTS tapes (
     stage TEXT,             -- stages of the events, as in files
     n_raw INTEGER,
     n_reduc1 INTEGER,
-    n_reduc2 INTEGER
+    n_reduc2 INTEGER,
+    format TEXT             -- BOS, ZE4V or BOS+ZE4V, as in files
 );
 CREATE TABLE IF NOT EXISTS selections (
     selection INTEGER PRIMARY KEY,
@@ -276,7 +278,14 @@ def parse_scan(text):
             rc = int(line.strip()[3:])
     for r in runs:
         r["n_raw"], r["n_reduc1"], r["n_reduc2"] = levels.get(r["run"], (None,) * 3)
+        if scan_format(text) == "ZE4V":
+            r["n_raw"] = r["n_reduc1"] = r["n_reduc2"] = None  # no processing stage
     return runs, rc
+
+
+def scan_format(text):
+    """The format of the scanned file: ZE4V if the output has the line FILEFORMAT ZE4V, else BOS."""
+    return "ZE4V" if any(l.split()[:2] == ["FILEFORMAT", "ZE4V"] for l in text.splitlines()) else "BOS"
 
 
 def valid_year(d):
@@ -288,11 +297,20 @@ def connect(db):
     """Open the database and create the tables."""
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)
+    # databases made before the column format: add it, the files scanned so far have the banks with HEAD
+    for table in ("files", "tapes"):
+        if "format" not in [r[1] for r in con.execute("PRAGMA table_info(%s)" % table)]:
+            con.execute("ALTER TABLE %s ADD COLUMN format TEXT" % table)
+    con.execute("UPDATE files SET format='BOS' WHERE format IS NULL AND scanned=1")
+    con.commit()
     return con
 
 
-def file_stats(runs):
-    """Return the quantities derived from the runs of a tape file."""
+def file_stats(runs, fmt="BOS"):
+    """Return the quantities derived from the runs of a tape file.
+
+    ZE4V files have no HEAD banks: no dates and no processing stage.
+    """
     good_dates = [r for r in runs if valid_year(r["dmin"])]
     good_ecm = [r for r in runs if r["ecm"] >= MIN_ECM]
     per_year = collections.Counter()
@@ -312,11 +330,13 @@ def file_stats(runs):
         "date_min": min((r["dmin"] for r in good_dates), default=None),
         "date_max": max((r["dmax"] for r in good_dates), default=None),
         "year": per_year.most_common(1)[0][0] if per_year else None,
-        "nevents_bad_date": sum(r["events"] for r in runs if not valid_year(r["dmin"])),
+        "nevents_bad_date": 0
+        if fmt == "ZE4V"
+        else sum(r["events"] for r in runs if not valid_year(r["dmin"])),
         "nevents_low_ecm": sum(r["events"] for r in runs if r["ecm"] < MIN_ECM),
         "median_events_per_run": statistics.median(r["events"] for r in runs),
         "kind": "simulated" if all(r["run"] == 0 for r in runs) else "collision",
-        "stage": stage_label(*stages),
+        "stage": "ZE4V" if fmt == "ZE4V" else stage_label(*stages),
         "n_raw": stages[0],
         "n_reduc1": stages[1],
         "n_reduc2": stages[2],
@@ -346,7 +366,9 @@ def store_scan(con, tape, name, runs, rc, output, program):
             for r in runs
         ],
     )
-    stats = file_stats(runs) if runs else {}
+    fmt = scan_format(output) if runs else None
+    stats = file_stats(runs, fmt) if runs else {}
+    stats["format"] = fmt
     columns = [
         "nevents",
         "nruns",
@@ -365,6 +387,7 @@ def store_scan(con, tape, name, runs, rc, output, program):
         "n_raw",
         "n_reduc1",
         "n_reduc2",
+        "format",
     ]
     con.execute(
         "UPDATE files SET scanned=?, rc=?, scan_time=?, scan_program=?, "
@@ -411,8 +434,31 @@ def default_jadedatainfo():
     return None
 
 
-def run_jadedatainfo(jadedatainfo, path, timeout=None):
-    """Run jadedatainfo on one tape file; return (RUNTAB lines, exit code)."""
+def default_ze4vdatainfo(jadedatainfo):
+    """The ze4vdatainfo next to jadedatainfo or the script, else the one on the PATH."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    folders = [os.path.dirname(jadedatainfo)] if jadedatainfo else []
+    for path in [os.path.join(d, "ze4vdatainfo") for d in folders + [here]] + [shutil.which("ze4vdatainfo")]:
+        if path and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+def run_jadedatainfo(jadedatainfo, path, timeout=None, ze4vdatainfo=None):
+    """Run jadedatainfo on one tape file; return (RUNTAB lines, exit code).
+
+    A file without events with HEAD banks is tried with ze4vdatainfo (events in the ZE4V format).
+    """
+    text, rc = _run_scan_program(jadedatainfo, path, timeout)
+    if ze4vdatainfo and not parse_scan(text)[0] and rc != 124:
+        text2, rc2 = _run_scan_program(ze4vdatainfo, path, timeout)
+        if parse_scan(text2)[0]:
+            return text2, rc2
+    return text, rc
+
+
+def _run_scan_program(jadedatainfo, path, timeout=None):
+    """Run jadedatainfo or ze4vdatainfo on one tape file."""
     env = dict(os.environ, GFORTRAN_CONVERT_UNIT="native", F_UFMTENDIAN="")
     env["FORT_CONVERT_UNIT"] = "native"
     try:
@@ -429,12 +475,12 @@ def run_jadedatainfo(jadedatainfo, path, timeout=None):
     text = "\n".join(
         line
         for line in p.stdout.decode("latin-1").splitlines()
-        if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL"))
+        if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL", "FILEFORMAT"))
     )
     return text, p.returncode
 
 
-def scan(con, tapes, jadedatainfo, jobs, rescan, limit, timeout):
+def scan(con, tapes, jadedatainfo, jobs, rescan, limit, timeout, ze4vdatainfo=None):
     """Scan the tape files with jadedatainfo."""
     jadedatainfo = jadedatainfo or default_jadedatainfo()
     if not jadedatainfo:
@@ -449,9 +495,12 @@ def scan(con, tapes, jadedatainfo, jobs, rescan, limit, timeout):
     if limit:
         todo = todo[:limit]
     jadedatainfo = os.path.abspath(jadedatainfo)
+    ze4vdatainfo = ze4vdatainfo or default_ze4vdatainfo(jadedatainfo)
+    if ze4vdatainfo:
+        ze4vdatainfo = os.path.abspath(ze4vdatainfo)
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futures = {
-            pool.submit(run_jadedatainfo, jadedatainfo, os.path.join(tapes, t, f), timeout): (t, f)
+            pool.submit(run_jadedatainfo, jadedatainfo, os.path.join(tapes, t, f), timeout, ze4vdatainfo): (t, f)
             for t, f in todo
         }
         for i, future in enumerate(concurrent.futures.as_completed(futures), 1):
@@ -478,7 +527,7 @@ def import_scan(con, scan_dir, program):
             output = "\n".join(
                 line
                 for line in text.splitlines()
-                if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL"))
+                if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL", "FILEFORMAT"))
             )
             store_scan(con, tape, name, runs, rc, output, program)
             n += 1
@@ -524,8 +573,9 @@ def classify(con, thresholds):
                 )
             )
         )
+    format_of = {(t, f): fmt for t, f, fmt in con.execute("SELECT tape, file, format FROM files")}
     for (tape, name), runs in runs_of.items():
-        stats = file_stats(runs)
+        stats = file_stats(runs, format_of.get((tape, name)) or "BOS")
         con.execute(
             "UPDATE files SET "
             + ", ".join("%s=?" % c for c in stats)
@@ -545,6 +595,12 @@ def classify(con, thresholds):
             )
         }
         runs = [r for (t, _), rs in runs_of.items() if t == tape for r in rs]
+        formats = {format_of.get(k) or "BOS" for k in runs_of if k[0] == tape}
+        # the processing stage is known for the files with HEAD banks only (not for ZE4V)
+        stage_runs = [
+            r for (t, f), rs in runs_of.items()
+            if t == tape and (format_of.get((t, f)) or "BOS") == "BOS" for r in rs
+        ]
         if not runs:
             con.execute(
                 "INSERT INTO tapes (tape, nfiles, nfiles_scanned, kind) "
@@ -557,7 +613,9 @@ def classify(con, thresholds):
         median = statistics.median(r["events"] for r in data_runs)
         years = [r["dmin"] // 10000 for r in data_runs if valid_year(r["dmin"])]
         stages = [
-            sum(r[k] for r in runs) if all(r[k] is not None for r in runs) else None
+            sum(r[k] for r in stage_runs)
+            if stage_runs and all(r[k] is not None for r in stage_runs)
+            else None
             for k in ("n_raw", "n_reduc1", "n_reduc2")
         ]
         selection = None
@@ -568,8 +626,8 @@ def classify(con, thresholds):
         con.execute(
             "INSERT INTO tapes (tape, nfiles, nfiles_scanned, nruns, nevents, "
             "run_min, run_max, year_min, year_max, median_events_per_run, kind, "
-            "selection, stage, n_raw, n_reduc1, n_reduc2) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "selection, stage, n_raw, n_reduc1, n_reduc2, format) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 tape,
                 nfiles,
@@ -583,8 +641,9 @@ def classify(con, thresholds):
                 median,
                 kind,
                 selection,
-                stage_label(*stages),
+                stage_label(*stages) if stage_runs else "ZE4V",
                 *stages,
+                "+".join(sorted(formats)),
             ),
         )
     con.commit()
@@ -894,6 +953,12 @@ def build_parser():
         type=existing_path,
         help="jadedatainfo program (default: the one installed next to this script, "
         "else the one on the PATH; --fpinfo is the old name of the option).",
+    )
+    sub.add_argument(
+        "--ze4vdatainfo",
+        type=existing_path,
+        help="ze4vdatainfo program for the files with events in the ZE4V format (default: next to "
+        "jadedatainfo or this script, else on the PATH).",
     )
     sub.add_argument("--jobs", type=int, default=4, help="Parallel jobs (default: %(default)s).")
     sub.add_argument("--rescan", action="store_true", help="Scan also the files already scanned.")

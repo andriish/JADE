@@ -68,7 +68,7 @@ foreach(_e IN LISTS JADE_EXECUTABLES)
   list(APPEND JADE_EXECUTABLE_PATHS "${JADE_${_e}_EXECUTABLE}")
 endforeach()
 
-# the installation must be complete: every executable, jadez, jade_h2root and jadedatainfo, and the files of the parts that were built.
+# the installation must be complete: every executable, jadez, jade_h2root, jadedatainfo and ze4vdatainfo, and the files of the parts that were built.
 # Otherwise the
 # package counts as not found (find_package(JADE REQUIRED) stops with the message).
 set(_jade_missing)
@@ -89,9 +89,9 @@ foreach(_f IN LISTS _jade_files)
     list(APPEND _jade_missing "${_f}")
   endif()
 endforeach()
-# jadez, jade_h2root (the h2root of ROOT 6.40 crashes on 64 bit machines) and jadedatainfo (the run table of a raw data
-# file, used by the tests) are always required
-set(_jade_required_exe jadez jade_h2root jadedatainfo)
+# jadez, jade_h2root (the h2root of ROOT 6.40 crashes on 64 bit machines), jadedatainfo (the run table of a raw data
+# file, used by the tests) and ze4vdatainfo (the same for files of ZE4V events) are always required
+set(_jade_required_exe jadez jade_h2root jadedatainfo ze4vdatainfo)
 if("jtuple" IN_LIST JADE_PARTS)
   list(APPEND _jade_required_exe taklumi)
 endif()
