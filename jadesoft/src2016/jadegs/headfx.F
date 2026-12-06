@@ -13,14 +13,21 @@ C order. The beam energy (half-word 29, MeV) tells the order: if it is
 C not plausible (500 to 30000) while half-word 30 would be, the two
 C half-words of each word of the bank are exchanged. The routine is
 C called after every BREAD of the events (EVREAD) and also swaps the banks
-C MUEV, ALGL and ALGN of half-words; the output of SUPERV has the right
+C MUEV, ALGL, ALGN and JETC of half-words; the output of SUPERV has the right
 C order, so that it does nothing when it is called again.
+C
+C With the SUPERV control card REPATR ON (COMMON /CREPAT/ LREPAT=1) the
+C banks PATR and JHTL of real-data events are deleted and the activity
+C flag (half-word 27 of HEAD) is set to 0, so that SUPERV redoes the
+C pattern recognition with the calibrated JETC of the tape (to compare
+C with the original reconstruction, together with the card CALDATE).
 C-----------------------------------------------------------------------
       IMPLICIT INTEGER*2 (H)
 #include "cdata.for"
       INTEGER IP, N, I, K
       INTEGER*2 HT
       INTEGER IPB, NJ, IB, I1, I2
+      COMMON /CREPAT/ LREPAT
 C
       IP=IDATA(IBLN('HEAD'))
       IF(IP.LE.0) RETURN
@@ -54,6 +61,23 @@ C gives up on a mismatch: no lead glass clusters at all).
    16     CONTINUE
         ENDIF
    18 CONTINUE
+C The jet chamber banks JETC (all data are half-words): the raw one and,
+C in events of the first reduction, the calibrated one (all banks of the
+C name are in a chain, the pointer to the next one is in word -1). Without
+C this the calibration JETCAL and the pattern recognition PATREC of
+C events without PATR (raw data) get wrong pointers and make no tracks.
+      IPB=IDATA(IBLN('JETC'))
+   14 IF(IPB.GT.0) THEN
+        NJ=IDATA(IPB)
+        DO 13 I=1,NJ
+          K=2*(IPB+I)-1
+          HT=HDATA(K)
+          HDATA(K)=HDATA(K+1)
+          HDATA(K+1)=HT
+   13   CONTINUE
+        IPB=IDATA(IPB-1)
+        GO TO 14
+      ENDIF
 C The lead glass cluster bank LGCL of the tape data mixes words and
 C half-words: the words from the pointer in word 2 up to the pointer to the
 C clusters (word 3) are pairs of half-words (first and last block of each
@@ -74,5 +98,22 @@ C the energy correction); the other sections are words.
         ENDIF
       ENDIF
    20 CONTINUE
+C Redo the pattern recognition of real-data events (card REPATR ON)
+      IF(LREPAT.EQ.0 .OR. HDATA(2*IP+10).LE.100) RETURN
+   21 IPB=IDATA(IBLN('PATR'))
+      IF(IPB.GT.0) THEN
+        CALL BDLS('PATR',IDATA(IPB-2))
+        GO TO 21
+      ENDIF
+   22 IPB=IDATA(IBLN('JHTL'))
+      IF(IPB.GT.0) THEN
+        CALL BDLS('JHTL',IDATA(IPB-2))
+        GO TO 22
+      ENDIF
+      HDATA(2*IP+27)=0
       RETURN
+      END
+      BLOCK DATA BLHDFX
+      COMMON /CREPAT/ LREPAT
+      DATA LREPAT /0/
       END
