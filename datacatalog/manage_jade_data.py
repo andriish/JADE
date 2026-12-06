@@ -183,6 +183,10 @@ CREATE TABLE IF NOT EXISTS files (
     nevents_low_ecm INTEGER,   -- events in runs with Ecm < MIN_ECM
     median_events_per_run REAL,
     kind TEXT,                 -- collision, simulated
+    stage TEXT,                -- stages of the events: RAW, REDUC1, REDUC2 joined by +
+    n_raw INTEGER,             -- events per processing stage (README: the processing stage)
+    n_reduc1 INTEGER,
+    n_reduc2 INTEGER,
     PRIMARY KEY (tape, file)
 );
 CREATE TABLE IF NOT EXISTS runs (
@@ -194,6 +198,9 @@ CREATE TABLE IF NOT EXISTS runs (
     ecm REAL NOT NULL,      -- mean centre-of-mass energy, GeV
     dmin INTEGER NOT NULL,  -- first date, YYYYMMDD
     dmax INTEGER NOT NULL,  -- last date, YYYYMMDD
+    n_raw INTEGER,          -- events per processing stage
+    n_reduc1 INTEGER,
+    n_reduc2 INTEGER,
     PRIMARY KEY (tape, file, run),
     FOREIGN KEY (tape, file) REFERENCES files (tape, file)
 );
@@ -209,7 +216,11 @@ CREATE TABLE IF NOT EXISTS tapes (
     year_max INTEGER,
     median_events_per_run REAL,
     kind TEXT,              -- collision, simulated, mixed, unscanned
-    selection INTEGER       -- for collision data, see the table selections
+    selection INTEGER,      -- for collision data, see the table selections
+    stage TEXT,             -- stages of the events, as in files
+    n_raw INTEGER,
+    n_reduc1 INTEGER,
+    n_reduc2 INTEGER
 );
 CREATE TABLE IF NOT EXISTS selections (
     selection INTEGER PRIMARY KEY,
@@ -220,18 +231,37 @@ CREATE TABLE IF NOT EXISTS selections (
 """
 
 
+def stage_label(n_raw, n_reduc1, n_reduc2):
+    """The stages that occur, joined by +: RAW, REDUC1, REDUC2 (None if not known)."""
+    if None in (n_raw, n_reduc1, n_reduc2):
+        return None
+    names = [
+        name
+        for name, n in (("RAW", n_raw), ("REDUC1", n_reduc1), ("REDUC2", n_reduc2))
+        if n > 0
+    ]
+    return "+".join(names) if names else "NONE"
+
+
 def tape_file(uri):
     """Return ``JADnnn/fileNNN`` of an EOS URI."""
     return "/".join(uri.split("/")[-2:])
 
 
 def parse_scan(text):
-    """Parse the output of jadedatainfo; return (runs, exit code)."""
+    """Parse the output of jadedatainfo; return (runs, exit code).
+
+    The runs have the events per processing stage (n_raw, n_reduc1, n_reduc2)
+    if the output has the lines RUNLEV, else None.
+    """
     runs = []
     rc = None
+    levels = {}
     for line in text.splitlines():
         words = line.split()
-        if words and words[0] == "RUNTAB" and len(words) == 7 and words[1].isdigit():
+        if words and words[0] == "RUNLEV" and len(words) == 5 and words[1].isdigit():
+            levels[int(words[1])] = tuple(int(w) for w in words[2:])
+        elif words and words[0] == "RUNTAB" and len(words) == 7 and words[1].isdigit():
             runs.append(
                 {
                     "run": int(words[1]),
@@ -244,6 +274,8 @@ def parse_scan(text):
             )
         elif line.startswith("rc="):
             rc = int(line.strip()[3:])
+    for r in runs:
+        r["n_raw"], r["n_reduc1"], r["n_reduc2"] = levels.get(r["run"], (None,) * 3)
     return runs, rc
 
 
@@ -266,6 +298,10 @@ def file_stats(runs):
     per_year = collections.Counter()
     for r in good_dates:
         per_year[r["dmin"] // 10000] += r["events"]
+    stages = [
+        sum(r[k] for r in runs) if all(r.get(k) is not None for r in runs) else None
+        for k in ("n_raw", "n_reduc1", "n_reduc2")
+    ]
     return {
         "nevents": sum(r["events"] for r in runs),
         "nruns": len({r["run"] for r in runs}),
@@ -280,6 +316,10 @@ def file_stats(runs):
         "nevents_low_ecm": sum(r["events"] for r in runs if r["ecm"] < MIN_ECM),
         "median_events_per_run": statistics.median(r["events"] for r in runs),
         "kind": "simulated" if all(r["run"] == 0 for r in runs) else "collision",
+        "stage": stage_label(*stages),
+        "n_raw": stages[0],
+        "n_reduc1": stages[1],
+        "n_reduc2": stages[2],
     }
 
 
@@ -287,7 +327,8 @@ def store_scan(con, tape, name, runs, rc, output, program):
     """Store the scan result of one tape file."""
     con.execute("DELETE FROM runs WHERE tape=? AND file=?", (tape, name))
     con.executemany(
-        "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO runs (tape, file, run, events, ebeam, ecm, dmin, dmax, "
+        "n_raw, n_reduc1, n_reduc2) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         [
             (
                 tape,
@@ -298,6 +339,9 @@ def store_scan(con, tape, name, runs, rc, output, program):
                 r["ecm"],
                 r["dmin"],
                 r["dmax"],
+                r.get("n_raw"),
+                r.get("n_reduc1"),
+                r.get("n_reduc2"),
             )
             for r in runs
         ],
@@ -317,6 +361,10 @@ def store_scan(con, tape, name, runs, rc, output, program):
         "nevents_low_ecm",
         "median_events_per_run",
         "kind",
+        "stage",
+        "n_raw",
+        "n_reduc1",
+        "n_reduc2",
     ]
     con.execute(
         "UPDATE files SET scanned=?, rc=?, scan_time=?, scan_program=?, "
@@ -363,26 +411,30 @@ def default_jadedatainfo():
     return None
 
 
-def run_jadedatainfo(jadedatainfo, path):
+def run_jadedatainfo(jadedatainfo, path, timeout=None):
     """Run jadedatainfo on one tape file; return (RUNTAB lines, exit code)."""
     env = dict(os.environ, GFORTRAN_CONVERT_UNIT="native", F_UFMTENDIAN="")
     env["FORT_CONVERT_UNIT"] = "native"
-    p = subprocess.run(
-        [jadedatainfo, path],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        env=env,
-    )
+    try:
+        p = subprocess.run(
+            [jadedatainfo, path],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            env=env,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return "", 124  # a file that does not end (JAD162/file001)
     text = "\n".join(
         line
         for line in p.stdout.decode("latin-1").splitlines()
-        if line.startswith("RUNTAB")
+        if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL"))
     )
     return text, p.returncode
 
 
-def scan(con, tapes, jadedatainfo, jobs, rescan, limit):
+def scan(con, tapes, jadedatainfo, jobs, rescan, limit, timeout):
     """Scan the tape files with jadedatainfo."""
     jadedatainfo = jadedatainfo or default_jadedatainfo()
     if not jadedatainfo:
@@ -399,7 +451,7 @@ def scan(con, tapes, jadedatainfo, jobs, rescan, limit):
     jadedatainfo = os.path.abspath(jadedatainfo)
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         futures = {
-            pool.submit(run_jadedatainfo, jadedatainfo, os.path.join(tapes, t, f)): (t, f)
+            pool.submit(run_jadedatainfo, jadedatainfo, os.path.join(tapes, t, f), timeout): (t, f)
             for t, f in todo
         }
         for i, future in enumerate(concurrent.futures.as_completed(futures), 1):
@@ -424,7 +476,9 @@ def import_scan(con, scan_dir, program):
                 text = f.read()
             runs, rc = parse_scan(text)
             output = "\n".join(
-                line for line in text.splitlines() if line.startswith("RUNTAB")
+                line
+                for line in text.splitlines()
+                if line.startswith(("RUNTAB", "RUNLEV", "FILELEVEL"))
             )
             store_scan(con, tape, name, runs, rc, output, program)
             n += 1
@@ -458,10 +512,17 @@ def classify(con, thresholds):
     # recompute the derived quantities of the files from the stored runs
     runs_of = collections.defaultdict(list)
     for row in con.execute(
-        "SELECT tape, file, run, events, ebeam, ecm, dmin, dmax FROM runs"
+        "SELECT tape, file, run, events, ebeam, ecm, dmin, dmax, "
+        "n_raw, n_reduc1, n_reduc2 FROM runs"
     ):
         runs_of[row[:2]].append(
-            dict(zip(("run", "events", "ebeam", "ecm", "dmin", "dmax"), row[2:]))
+            dict(
+                zip(
+                    ("run", "events", "ebeam", "ecm", "dmin", "dmax",
+                     "n_raw", "n_reduc1", "n_reduc2"),
+                    row[2:],
+                )
+            )
         )
     for (tape, name), runs in runs_of.items():
         stats = file_stats(runs)
@@ -495,13 +556,20 @@ def classify(con, thresholds):
         data_runs = [r for r in runs if r["run"] != 0] or runs
         median = statistics.median(r["events"] for r in data_runs)
         years = [r["dmin"] // 10000 for r in data_runs if valid_year(r["dmin"])]
+        stages = [
+            sum(r[k] for r in runs) if all(r[k] is not None for r in runs) else None
+            for k in ("n_raw", "n_reduc1", "n_reduc2")
+        ]
         selection = None
         if kind in ("collision", "mixed"):
             for sel, lo, hi in selections:
                 if median >= lo and (hi is None or median < hi):
                     selection = sel
         con.execute(
-            "INSERT INTO tapes VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO tapes (tape, nfiles, nfiles_scanned, nruns, nevents, "
+            "run_min, run_max, year_min, year_max, median_events_per_run, kind, "
+            "selection, stage, n_raw, n_reduc1, n_reduc2) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 tape,
                 nfiles,
@@ -515,6 +583,8 @@ def classify(con, thresholds):
                 median,
                 kind,
                 selection,
+                stage_label(*stages),
+                *stages,
             ),
         )
     con.commit()
@@ -529,12 +599,16 @@ def summary(con):
     """Print the table of the tapes."""
     echo(
         "tape    files scanned  runs     events  run range      years      "
-        "median/run kind       sel"
+        "median/run kind       sel stage"
     )
-    for row in con.execute("SELECT * FROM tapes ORDER BY tape"):
-        tape, nf, ns, nr, ne, r0, r1, y0, y1, med, kind, sel = row
+    for row in con.execute(
+        "SELECT tape, nfiles, nfiles_scanned, nruns, nevents, run_min, run_max, "
+        "year_min, year_max, median_events_per_run, kind, selection, stage "
+        "FROM tapes ORDER BY tape"
+    ):
+        tape, nf, ns, nr, ne, r0, r1, y0, y1, med, kind, sel, stage = row
         echo(
-            "%-7s %5s %7s %5s %10s  %-14s %-10s %10s %-10s %s"
+            "%-7s %5s %7s %5s %10s  %-14s %-10s %10s %-10s %-4s %s"
             % (
                 tape,
                 nf,
@@ -546,6 +620,7 @@ def summary(con):
                 "%.0f" % med if med is not None else "",
                 kind,
                 sel if sel is not None else "",
+                stage or "",
             )
         )
 
@@ -703,10 +778,17 @@ def records(con, output_dir):
     tape_selection = dict(con.execute("SELECT tape, selection FROM tapes"))
     runs_of = collections.defaultdict(list)
     for row in con.execute(
-        "SELECT tape, file, run, events, ebeam, ecm, dmin, dmax FROM runs"
+        "SELECT tape, file, run, events, ebeam, ecm, dmin, dmax, "
+        "n_raw, n_reduc1, n_reduc2 FROM runs"
     ):
         runs_of[row[:2]].append(
-            dict(zip(("run", "events", "ebeam", "ecm", "dmin", "dmax"), row[2:]))
+            dict(
+                zip(
+                    ("run", "events", "ebeam", "ecm", "dmin", "dmax",
+                     "n_raw", "n_reduc1", "n_reduc2"),
+                    row[2:],
+                )
+            )
         )
     groups = collections.defaultdict(lambda: ([], [], set()))
     for tape, name, uri, size, checksum, scanned, kind, year in con.execute(
@@ -816,6 +898,13 @@ def build_parser():
     sub.add_argument("--jobs", type=int, default=4, help="Parallel jobs (default: %(default)s).")
     sub.add_argument("--rescan", action="store_true", help="Scan also the files already scanned.")
     sub.add_argument("--limit", type=int, default=0, help="Scan at most this number of files.")
+    sub.add_argument(
+        "--timeout",
+        type=int,
+        default=3600,
+        help="Seconds after which the scan of a file is given up, exit code 124 "
+        "(default: %(default)s).",
+    )
 
     sub = command("import-scan", import_scan)
     sub.add_argument(
