@@ -60,6 +60,8 @@ into a buffer with pointers to its banks, and \texttt{fptobos} copies the banks 
 The program \texttt{jadedatainfo} (the directory \texttt{datacatalog}, it is also used by the test suite) uses \texttt{UNPJAD} to read an FPACK file directly, without conversion to BOS, and prints the run numbers, the numbers of events,
 the centre-of-mass energy found from the beam energy in the bank \texttt{HEAD} and the range of the dates of every run; for the sample file of the tapes it finds 354 events of the run 18008 at 44.2~GeV.
 The program \texttt{bosinfo} does the same for BOS files (real data or Monte Carlo).
+Some files of the tapes (\texttt{JAD174/\allowbreak{}file006}) do not hold the raw banks but events in the compressed ZE4V format (Section~\ref{sec:ze4v}), without a \texttt{HEAD} bank; the program \texttt{ze4vdatainfo} reads them the same way and prints the run, the number of events and the beam energy of the bank \texttt{ZE4V} (the bank has no date, and the raw data cannot be restored from it).
+The print routines of \texttt{fptobos} (\texttt{PRILGCL}, \texttt{PRIPATR}), which also convert the floating point numbers of the banks, check the counts of the banks since the files \texttt{JAD151/\allowbreak{}file004} and \texttt{JAD162/\allowbreak{}file001} each have one damaged bank (\texttt{LGCL} with a garbage number of clusters, \texttt{PATR} with a garbage number of tracks) that made the conversion crash or loop; they now print a warning and skip the bank, and both files are read completely.
 
 \subsubsection{BOS records}
 In BOS all event data and analysis information are structured in banks of variable length. A JADE event record is a
@@ -240,6 +242,68 @@ in an analysis, it has to be stated whether an approval procedure took place and
 \subsubsection{File catalog of the data files}
 As the amount of data is small, there is no big need in a complicated file catalogue.
 The list of files can be seen online.
+A catalogue of the tape files was made nevertheless; it is described in Section~\ref{sec:catalogue}, and Section~\ref{sec:infocheck} compares it with the tables of \texttt{jadesoft/\allowbreak{}info}.
+
+\subsection{The catalogue of the tape files}
+\label{sec:catalogue}
+The tapes have no index: which runs, how many events, which beam energy and which year are on a file is only known from reading it. The directory \texttt{datacatalog} of the repository
+has the tools that read all 2863 files of the record once and keep the result in an SQLite database (\texttt{jade\_tapes.sqlite}, 250~MB, a local result that is not part of the repository).
+\begin{description}
+\item[\texttt{jadedatainfo}] reads an FPACK file directly with \texttt{UNPJAD} and prints, for every run found in the \texttt{HEAD} banks, the number of events, the beam and centre-of-mass
+energy and the first and the last date; it also infers the processing stage of every event from the file (RAW: no \texttt{PATR} bank and activity flag zero; REDUC1: \texttt{PATR} present or flag set; REDUC2: lead glass clusters
+\texttt{LGCL} present). The stages are inferred from the banks, they are not labels in the files.
+\item[\texttt{ze4vdatainfo}] does the same for the files with events in the compressed ZE4V format, which have no \texttt{HEAD} bank (only \texttt{JAD174/\allowbreak{}file006}, 72\,809 events in 12\,053 runs):
+the run, the number of events and the beam energy come from the bank \texttt{ZE4V}; it has no date, and no processing stage.
+\item[\texttt{manage\_jade\_data}] (Python~3) runs these programs on all files (a file without a run is tried with \texttt{ze4vdatainfo}), fills the database and writes the dataset records of the Open Data portal.
+The tables are \texttt{files} (one row per file: size, checksum, \texttt{format} \texttt{BOS} or \texttt{ZE4V}, events, runs, energies, dates, stage), \texttt{runs} (one row per run and file), \texttt{tapes} (the same per tape,
+with the selection) and \texttt{selections}. The \texttt{classify} command groups the 165 tapes into four selections by the median number of events per run (above 3000, 300--3000, 50--300, below 50).
+\end{description}
+The scan found the following (all numbers are from the database; the same events are counted several times because the tapes hold different selections of the same runs, and 46 files are byte-identical copies of other files):
+\begin{itemize}
+\item 83.3 million events in all 2863 files: 78.0 million in the collision data (2672 files), 5.2 million simulated events (191 files, run number 0), and 24\,597 distinct collision runs, 1979--1986.
+\item The runs per year (dated by the first valid date of the run; the run numbers are the 0.5\,\%--99.5\,\% quantiles):
+1979: 1234 runs (547--2513), 1980: 2493 (2757--5652), 1981: 3081 (6211--10346), 1982: 2481 (10034--12937), 1983: 2362 (13100--15676), 1984: 3034 (15714--19008),
+1985: 3967 (20006--24167), 1986: 5944 (24245--30359).
+\item The stages of the files (events): RAW only 30.0~million (551 files), RAW and REDUC1 23.6 million, REDUC2 only 13.0 million, REDUC1 and REDUC2 8.6 million, REDUC1 only 4.2 million, all three 3.7 million.
+\item Only about 0.1\,\% of the events are well reconstructed multihadronic events; the rest are beam-gas and beam-wall events, cosmic muons, QED and two-photon processes, and noise.
+\end{itemize}
+Three files were not readable at first. In \texttt{JAD151/\allowbreak{}file004} and \texttt{JAD162/\allowbreak{}file001} one bank each is damaged (\texttt{LGCL} with 2\,621\,442 clusters, \texttt{PATR} with 1\,025\,872\,772 tracks),
+and the print routines of \texttt{fptobos}, which also convert the floating point numbers, ran over the end of the event buffer or looped; they now check the counts, print a warning and skip the bank, and both files are read
+completely (18\,268 and 25\,858 events). \texttt{JAD174/\allowbreak{}file006} is the file of ZE4V events. A second problem was found later: the run table of \texttt{jadedatainfo} had 1000 entries and ignored the events of
+every further run, silently, which affected 228 files (JAD151/file004 gave 1\,819 events instead of 18\,268); the table has 30\,000 entries now, the program warns if it overflows, and the files were scanned again.
+The events in the ZE4V file cannot be turned back into raw data: the file has the packed momenta of the tracks and clusters, the vertex and a few flags, but not the hits of the jet chamber, the lead glass or the muon chambers.
+
+\subsection{Comparison of the catalogue with the tables of \texttt{jadesoft/info}}
+\label{sec:infocheck}
+The tables of \texttt{jadesoft/\allowbreak{}info} (Section~\ref{sec:lumi}) list the runs of the experiment independently of the tapes, so they can be used to check how complete the data of the tapes are. Only the collision data
+(run number above 0) were compared. The luminosity table \texttt{lumi.dat} has 1204 periods with 224\,406 units of luminosity in all, and they cover 26\,096 run numbers.
+\begin{itemize}
+\item \textbf{Periods.} Every period has runs in the database. 902 periods (24.4\,\% of the luminosity) have all of their run numbers on the tapes, 1034 (74.9\,\%) at least 90\,\% of them, 1152 (98.6\,\%) at least 75\,\%
+and 1195 (99.8\,\%) at least half. 1998 of the 26\,096 run numbers (7.7\,\%) are not on the tapes; weighted by the luminosity, 94.5\,\% of the run numbers of the periods are present.
+It is not known how many of the missing numbers are runs that were never written (aborted starts, numbers not used), so this is a lower limit of the completeness.
+\item \textbf{Periods with less than half of the run numbers.} They are nine and have 0.2\,\% of the luminosity:
+\begin{center}\begin{tabular}{|r|r|r|r|}\hline
+Runs & Run numbers & On the tapes & Luminosity \\\hline
+704--1082 & 379 & 143 & 136.0 \\
+1987--2008 & 22 & 5 & 18.9 \\
+2097--2110 & 14 & 5 & 18.8 \\
+6185--6192 & 8 & 2 & 2.9 \\
+6205--6276 & 72 & 31 & 9.3 \\
+6286--6296 & 11 & 4 & 4.5 \\
+9131--9139 & 9 & 4 & 67.3 \\
+9157--9168 & 12 & 5 & 80.8 \\
+9622--9628 & 7 & 3 & 63.7 \\\hline
+\end{tabular}\end{center}
+\item \textbf{Beam energy.} The beam energy of \texttt{lumi.dat} and the mean beam energy of the runs on the tapes differ by more than 0.3~GeV in 13 of the 1204 periods (the early runs of 1979--1981, the runs 13818--13832, 15303--15322, 29831 and 29930--29932).
+For the runs 1810--1863 the table has 15.46~GeV and the \texttt{HEAD} banks 8.8~GeV. The beam energy of the bank \texttt{ZE4V} is not reliable (for the same runs it gives 6.8~GeV), so the ZE4V file was left out of this comparison.
+\item \textbf{Runs outside the table.} 499 runs of the tapes (0.59\,\% of the events) are in no period of \texttt{lumi.dat}.
+\item \textbf{\texttt{jaderuns.dat}.} Of its 730 usable periods two have no run on the tapes (15 February 1981, runs 6201--6203, and 14 May 1981, run 7365), and eight have less than half of their run numbers;
+the beam energy differs by more than 0.3~GeV in 12 periods. The file was corrected on one line while this was done: the run range of the period of 30 May 1983 read 13521--13508 and now reads 13501--13508.
+\item \textbf{Shutdowns.} None of the gaps is explained by the shutdown periods of \texttt{shutdown.dat}: only the runs 6185--6192 (2.9 units) lie in a shutdown. On the other hand 289 runs of the tapes (1.1\,\% of the events with a date) are dated
+inside a shutdown period, 199 of them in 4--19 November 1981 and 66 in 28 June--9 July 1979, where \texttt{lumi.dat} also gives luminosity (67 and 81 units for the runs 9131--9139 and 9157--9168). The dates of these two shutdowns
+in the table are therefore probably wrong; the 16 runs in January--March 1985 may be tests or wrong dates in \texttt{HEAD}.
+\end{itemize}
+So the tapes contain essentially all of the integrated luminosity, with gaps of a few per cent in some periods. A list of the runs actually taken would be needed to say how much of the gaps is lost data.
 
 \subsection{Documentation of the experiment and of the software}
 Technical notes are available in hard copies and scanned version in MPP (and DESY library?).
@@ -750,6 +814,37 @@ arrays, the year limit in the time conversion, which stopped at 1999) were added
 Most of the semantics that the old code relies on (static storage of the local variables, the zero initialisation, the unlimited
 line length, the mismatch of the argument types) is not changed in the sources but is requested from the compiler by its
 options, set in the one module of the build system (Section~\ref{sec:build}).
+
+\subsection{Pattern recognition: the loop in \texttt{PATROL}}
+\label{sec:patrol}
+The bank \texttt{PATR} of the tapes was made by the pattern recognition of the jet chamber (\texttt{patrecsr}) in the original reductions. When \texttt{superv} redid it for raw events
+(events without \texttt{PATR}, see Section~\ref{sec:catalogue}), it found far fewer tracks, although the input hits were identical: for the 1049 events that are on both a raw tape (\texttt{JAD152/\allowbreak{}file006}) and a REDUC1+REDUC2 tape
+(\texttt{JAD116/\allowbreak{}file008}) the sum of the tracks was 2394 against 5448, and the deficit grew with the multiplicity (on average 5 tracks fewer at 7 tracks, 7 fewer at 10 or more).
+The calibration of the drift times was ruled out (with the constants of the earlier period, which reproduce the calibrated chamber bank of the tape exactly, the sum went only from 2394 to 2483), and so were the run dependent limits of the common \texttt{/CPATLM/}
+(a scan of 146 limits, one at a time, did not come near the tape; some combinations reproduced the sum of the tracks but not the hits, so the match was accidental).
+The cause was in the 1999 port of the routine \texttt{PATROL}, which adds the hits along a fitted track that the search of the track elements missed. In the original code the loop over the hits of a cell
+(\texttt{DO 2020 NH1=NH0,NH9,4}) was left by a jump to the test at label \texttt{8000}, which jumped back to the statement \texttt{2020 CONTINUE} at the end of the loop to try the next hit. This is a trick of the IBM compiler (the
+extended range of a \texttt{DO}), which the standard does not allow. The port moved the return target behind the loop to a new label \texttt{2021}, so that only the first candidate hit of every cell was tried; its author wrote in 2003 that
+this interpretation ``might be wrong''. The unbuilt older copy \texttt{patrol0.F} has the original form.
+The loss was large because many hits have a zero amplitude after the calibration (\texttt{JETCAL}), for example eight neighbouring wires of one cell in run 18008, event 5600. The search of the track elements skips such hits, in the original code too, so they
+can only reach a track through \texttt{PATROL}; 36\,\% of the hits that only the tape tracks use have a zero amplitude.
+The loop is now written with an explicit \texttt{GOTO}, so that the return to the label \texttt{2020} is legal and goes on to the next hit (file \texttt{patrecsr/\allowbreak{}patrol.F} only). The same change of 1999 in
+\texttt{tagg/\allowbreak{}taggtp.F}, \texttt{tagpd1.F}, \texttt{tagpd2.F} and \texttt{jadegs/\allowbreak{}jrecal.F} is correct, because there the jump comes from before the loop and means ``skip the loop''.
+\begin{table}[H]\centering
+\begin{tabular}{|p{0.6\textwidth}|r|r|r|}\hline
+ & Before & After & Tape \\\hline\hline
+Tracks in the 1049 common events & 2394 & 5455 & 5448 \\
+Events with the same number of tracks & 26\,\% & 53\,\% & \\
+Events within $\pm1$ track & 41\,\% & 84\,\% & \\
+Events with zero tracks on one side only & 143 & 7 & \\
+Labelled hits, runs 18008--18040 (439 events) & 15\,407 & 44\,230 & 45\,492 \\
+Tape tracks with $\ge90$\,\% of their hits in one redone track & 6\,\% & 58\,\% & \\\hline
+\end{tabular}
+\caption{The pattern recognition redone by \texttt{superv} for raw events, before and after the correction of \texttt{PATROL}, compared with the \texttt{PATR} bank of the tape.}
+\end{table}
+The shortfall that grew with the multiplicity is gone. In the 30-event raw test slice the sum of the tracks is 36 against 36 on the tape (29 before), and the full test suite passes (76 of 76 tests). The Monte Carlo goes through the same routine:
+in 2000 events the tracks have more hits (39.1 instead of 34.4 on average in the fit in the $xy$ plane) and there are slightly fewer tracks per event (10.70 instead of 10.92), probably fewer split tracks, so the results of the Monte Carlo downstream of \texttt{superv} change. The remaining difference:
+42\,\% of the tape tracks still have no redone track with $\ge90$\,\% of their hits; the calibration constants of the original reduction of 1984 are a likely reason, which was not studied.
 
 \subsection{Calibration files: byte order and the muon constants}
 \label{sec:calfiles}
