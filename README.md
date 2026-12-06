@@ -12,6 +12,7 @@ This is a repository with software of JADE experiment.
  - [Testing](#testing)
  - [External (non-JADE) codes](#external-non-jade-codes)
  - [Event display](#event-display)
+ - [Data catalogue of the tapes](#data-catalogue-of-the-tapes)
  - [Development options](#development-options)
 
 ## General information
@@ -32,6 +33,7 @@ This is a repository with software of JADE experiment.
  - ``cernlib`` (> 2022, recommended)
  - ``make``
  - ``git``
+ - ``Python 3`` (the interpreter is needed to build the part ``datacatalog``: it installs the script ``manage_jade_data``), with its module ``sqlite3`` (part of Python) when the script runs; the ``sqlite3`` program is optional (to look into the database by hand)
 
  Because of certain ``cernlib`` limitations on 64-bit platforms, the 32-bit builds (i686 on x86_64) are the best tested
  configuration of the JADE software. The 64-bit builds pass all the tests as well.
@@ -159,6 +161,7 @@ This is a repository with software of JADE experiment.
     yum -y install  root-*6* --exclude=*doc* --exclude=*debug* --skip-broken
     dnf -y copr enable averbyts/JADE
     yum -y install  cernlib*
+    yum -y install  python3 sqlite     # manage_jade_data of the data catalogue (datacatalog/)
     ```
    - For MacOSX the XCode and homebrew should be installed. Most dependencies are in the homebrew default repository,
      ``cernlib`` and ``hepmc3`` come from the recipes in this repository (``.github/homebrew/``, see its README):
@@ -166,6 +169,7 @@ This is a repository with software of JADE experiment.
     brew install coreutils gcc cmake gengetopt
     brew install --cask xquartz
     brew install openmotif
+    brew install python sqlite     # manage_jade_data of the data catalogue (datacatalog/); the sqlite3 program is also part of macOS
     bash .github/homebrew/install.sh      # cernlib and hepmc3, run in the root of this repository
     ```
      The last command creates the local tap ``jade/hep``, uses the prebuilt bottles from ghcr.io for Apple Silicon
@@ -275,6 +279,7 @@ are written by others and are either used as external dependencies or included i
 | LAPACK / BLAS | Linear algebra | https://www.netlib.org/lapack/ |
 | X11, Motif | Graphics libraries | https://www.x.org, https://motif.ics.com |
 | gengetopt | Generates the command line parser of ``convert`` (optional, ``cmdline.c/h`` are included) | https://www.gnu.org/software/gengetopt/ |
+| SQLite 3 (the ``sqlite3`` module of Python 3, the ``sqlite3`` program), Python 3 | The data catalogue of the tapes in ``datacatalog/``: the script ``manage_jade_data`` (installed with the software; the interpreter is needed to build it, ``sqlite3`` to run it) | https://www.sqlite.org |
 | Xvfb, Python 3 + Pillow, Ghostscript | Virtual display, picture conversion and checks in the display tests | https://www.x.org/releases/X11R7.7/doc/man/man1/Xvfb.1.xhtml, https://python-pillow.org, https://ghostscript.com |
 
 ### Codes included in the repository
@@ -296,6 +301,19 @@ The reference pictures in ``doc/eventdisplayreferences/`` and the notes in ``doc
 
 The interactive event display `jadez`, its graphics, the fixes made for
 it and its tests are described in ``doc/EventDisplay.md``.
+
+## Data catalogue of the tapes
+
+The directory ``datacatalog/`` has the catalogue of the archived JADE data tapes (the files ``JADnnn/fileNNN`` of the
+CERN Open Data record 26999, about 620 GB, not part of the repository): an SQLite database (made locally, not committed) with the runs, the numbers of
+events, the beam energies, the dates and the selections of all 2863 tape files (tables ``files``, ``runs``, ``tapes`` and
+``selections``), and the tools that made it. ``jadedatainfo`` (``datacatalog/jadedatainfo.f``, built and installed with the JADE software and used by the tests) reads
+every tape file once, ``manage_jade_data`` (a Python script, installed with the software) loads the result, derives the tapes and the selections, prints an
+overview and writes the dataset records of the Open Data portal. The
+tools need Python 3 with ``sqlite3`` (see the dependencies above); reading the database does not
+need the JADE software. The layout of the tables, the commands and the way to query the database are in
+``datacatalog/README.md``; the facts about the tapes that were found with it (the years and the energies, the overlaps of the
+tapes, the event counts) are in ``AGENTS.md``.
 
 ## Development options
 

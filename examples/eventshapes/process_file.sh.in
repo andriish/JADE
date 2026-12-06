@@ -1,0 +1,55 @@
+#!/bin/bash
+# The chain fptobos -> superv -> eventshapes for one data tape, in a working directory of its own:
+#
+#   process_file.sh <tape> <working directory>
+#
+# fptobos converts the tape (FPACK) to the BOS format, superv reconstructs the events, eventshapes calculates the event
+# shapes and writes <working directory>/eventshapes.root. The logs of the programs are <program>.log in the directory.
+# The script is made by CMake (the installation, the byte order of the files for the Fortran runtime of the compiler);
+# run_all.sh runs it for many tapes in parallel.
+JADE_BIN_DIR='@JADE_BIN_DIR@'
+JADE_CAL_DIR='@JADE_CAL_DIR@'
+ESHAPES='@ESHAPES_EXE@'
+IBYTSW_FIELD='@JADE_IBYTSW_FIELD@'
+# the environment of the Fortran runtime for the byte order of the files of every program
+ENV_FPTOBOS='@ENV_FPTOBOS@'
+ENV_SUPERV='@ENV_SUPERV@'
+ENV_ANALYSIS='@ENV_ANALYSIS@'
+CARD_SUPERV='@CARD_SUPERV@'
+
+if [ $# -ne 2 ]; then
+  echo "usage: $0 <tape> <working directory>" >&2
+  exit 2
+fi
+tapename=$(basename "$1")
+tape=$(readlink -f "$1")
+dir=$2
+[ -r "$tape" ] || { echo "$0: cannot read the tape $1" >&2; exit 2; }
+mkdir -p "$dir" || exit 2
+cd "$dir" || exit 2
+rm -f fort.2 file006.bos supervfile006.bos eventshapes.root
+
+# the calibration files of the installation are linked, the tape is linked with a short name: fptobos reads the name of
+# the tape in 52 characters
+for f in aupdat1 aupdat1.b bupdat0 bupdat0.b bupdat1 bupdat1.b; do ln -sf "$JADE_CAL_DIR/$f" "$f"; done
+ln -sfn "$tape" tape
+printf '%s   1000000         0         0         0         0         1\ntape\nfile006.bos\n' "$IBYTSW_FIELD" > fptobos.card
+cp "$CARD_SUPERV" superv.card
+
+# a program with its card, the environment of the Fortran runtime, the log; the file that it should make
+step() {   # step <name> <program> <environment> <card> <file>
+  local name=$1 prog=$2 envs=$3 card=$4 out=$5
+  echo "$(date +%T) $tapename: $name"
+  # shellcheck disable=SC2086
+  if [ -n "$card" ]; then env $envs "$prog" < "$card" > "$name.log" 2>&1; else env $envs "$prog" ${ARGS} > "$name.log" 2>&1; fi
+  if [ $? -ne 0 ] || [ ! -s "$out" ]; then
+    echo "$tapename: $name failed (no $out), see $dir/$name.log" >&2
+    exit 1
+  fi
+}
+ARGS=
+step fptobos "$JADE_BIN_DIR/fptobos" "$ENV_FPTOBOS" fptobos.card file006.bos
+step superv  "$JADE_BIN_DIR/superv"  "$ENV_SUPERV"  superv.card  supervfile006.bos
+ARGS="supervfile006.bos eventshapes.root"
+step eventshapes "$ESHAPES" "$ENV_ANALYSIS" "" eventshapes.root
+echo "$(date +%T) $tapename: done, $dir/eventshapes.root"

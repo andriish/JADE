@@ -57,8 +57,8 @@ FPACK files in a machine independent word format (\texttt{B32}): each event is a
 and are read as files with direct access, in the byte order of the IBM machines (big-endian), with the conversion of the words, the names of the banks and the
 IBM floating point numbers done by the unpacking routine \texttt{UNPJAD} of the directory \texttt{fptobos} (Section~\ref{sec:fptobos}). It puts each event
 into a buffer with pointers to its banks, and \texttt{fptobos} copies the banks into BOS.
-The test suite contains the program \texttt{fpinfo}, which uses \texttt{UNPJAD} to read an FPACK file directly, without conversion to BOS, and prints the run numbers, the numbers of events
-and the centre-of-mass energy found from the beam energy in the bank \texttt{HEAD}; for the sample file of the tapes it finds 354 events of the run 18008 at 44.2~GeV.
+The program \texttt{jadedatainfo} (the directory \texttt{datacatalog}, it is also used by the test suite) uses \texttt{UNPJAD} to read an FPACK file directly, without conversion to BOS, and prints the run numbers, the numbers of events,
+the centre-of-mass energy found from the beam energy in the bank \texttt{HEAD} and the range of the dates of every run; for the sample file of the tapes it finds 354 events of the run 18008 at 44.2~GeV.
 The program \texttt{bosinfo} does the same for BOS files (real data or Monte Carlo).
 
 \subsubsection{BOS records}

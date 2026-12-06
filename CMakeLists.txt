@@ -1,4 +1,4 @@
-# The JADE software: one CMake project with the parts jadesoft, convert, jtuple, fptobos and h2root as
+# The JADE software: one CMake project with the parts jadesoft, convert, jtuple, fptobos, h2root and datacatalog as
 # ordinary subdirectories. It consolidates the build and the installation of all libraries and executables
 # and installs the package configuration JADEConfig.cmake (imported targets JADE::<name> of all installed
 # executables and libraries, the directories, the toolchain and the compilers).
@@ -15,7 +15,7 @@
 #   JADE_BITS            32 or 64 (default: the host); 32 sets JADE_FORCE_32
 #   CMAKE_INSTALL_PREFIX default: <source dir>/installed<toolchain><bits>
 #   JADE_PREFIX_BASE     if given, the prefix is <JADE_PREFIX_BASE><toolchain><bits>
-#   JADE_BUILD_CONVERT, JADE_BUILD_JTUPLE, JADE_BUILD_FPTOBOS, JADE_BUILD_H2ROOT   parts to build (ON)
+#   JADE_BUILD_CONVERT, JADE_BUILD_JTUPLE, JADE_BUILD_FPTOBOS, JADE_BUILD_H2ROOT, JADE_BUILD_DATACATALOG   parts to build (ON)
 #   JADE_OLD_MC, JADE_FPE, JADE_CAL_DIR_NAME   options of jadesoft
 cmake_minimum_required(VERSION 3.10)
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules")
@@ -66,6 +66,7 @@ option(JADE_BUILD_CONVERT "Build convert (HepMC3 -> JADE)" ON)
 option(JADE_BUILD_JTUPLE  "Build jtuple" ON)
 option(JADE_BUILD_FPTOBOS "Build fptobos and unpjad" ON)
 option(JADE_BUILD_H2ROOT  "Build jade_h2root (h2root with the 64 bit fix)" ON)
+option(JADE_BUILD_DATACATALOG "Build jadedatainfo (the run table of a raw data file, datacatalog/)" ON)
 
 ########################################################################
 # the parts, in the order of the dependencies: jtuple and fptobos link the libraries of jadesoft
@@ -81,6 +82,9 @@ if(JADE_BUILD_FPTOBOS)
 endif()
 if(JADE_BUILD_H2ROOT)
   add_subdirectory(h2root)
+endif()
+if(JADE_BUILD_DATACATALOG)
+  add_subdirectory(datacatalog)
 endif()
 
 ########################################################################
@@ -109,7 +113,7 @@ foreach(JADE_O JADE_OLD_MC JADE_FPE JADE_CAL_DIR_NAME)
   string(APPEND JADE_CONFIG_INFO "set(${JADE_O} [=[${${JADE_O}}]=])\n")
 endforeach()
 set(JADE_PARTS jadesoft)
-foreach(JADE_P convert jtuple fptobos h2root)
+foreach(JADE_P convert jtuple fptobos h2root datacatalog)
   string(TOUPPER ${JADE_P} JADE_PU)
   if(JADE_BUILD_${JADE_PU})
     list(APPEND JADE_PARTS ${JADE_P})

@@ -139,17 +139,14 @@ set_property( TEST BOSINFO_DATA_1 PROPERTY  DEPENDS FPTOBOS_DATA_1)
 set_property( TEST BOSINFO_DATA_1 PROPERTY  PASS_REGULAR_EXPRESSION "mean CM energy")
 jade_fortran_test(BOSINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=big_endian\;native:2" "F_UFMTENDIAN=big:2" "FORT_CONVERT2=big_ieee")
 
-# The same for the raw FPACK file, read directly with the unpacking routines of fptobos (src/fpinfo.f)
-set(FPINFO_UNP unpjad.f unpaff.f bytswp.f chasci.f cnvibm3e.f chebcd.f twoin1.f pripatr.f prihead.f prizvtx.f prizehd.f prize4v.f prilgcl.f prigvtx.f primur1.f primur2.f pritpev.f pritptr.f pritpvx.f pritagg.f)
-list(TRANSFORM FPINFO_UNP PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/../fptobos/src/")
-add_executable(fpinfo ${CMAKE_CURRENT_SOURCE_DIR}/src/fpinfo.f ${FPINFO_UNP})
-jade_link_group(fpinfo ${JADE_CORE_TARGETS} ${JADE_CERNLIB_TARGETS})
-add_test(NAME FPINFO_DATA_1 COMMAND fpinfo ${JADE_SAMPLE_TAPE})
-set_property( TEST FPINFO_DATA_1 PROPERTY PASS_REGULAR_EXPRESSION "mean CM energy")
-jade_fortran_test(FPINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
+# The same for the raw FPACK file, read directly with the unpacking routines of fptobos: jadedatainfo of the installation
+# (datacatalog/jadedatainfo.f)
+add_test(NAME JADEDATAINFO_DATA_1 COMMAND ${JADE_jadedatainfo_EXECUTABLE} ${JADE_SAMPLE_TAPE})
+set_property( TEST JADEDATAINFO_DATA_1 PROPERTY PASS_REGULAR_EXPRESSION "mean CM energy")
+jade_fortran_test(JADEDATAINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
 
-# the same chain: the output of fpinfo (FPACK file) and bosinfo (BOS file made from it) must be equal
-add_test(NAME INFO_COMPARE_DATA_1 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/info_compare.sh $<TARGET_FILE:fpinfo> ${JADE_SAMPLE_TAPE} $<TARGET_FILE:bosinfo> ${CMAKE_CURRENT_BINARY_DIR}/file006.bos ${CMAKE_CURRENT_BINARY_DIR})
+# the same chain: the runs of jadedatainfo (FPACK file) and of bosinfo (BOS file made from it) must be equal
+add_test(NAME INFO_COMPARE_DATA_1 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/info_compare.sh ${JADE_jadedatainfo_EXECUTABLE} ${JADE_SAMPLE_TAPE} $<TARGET_FILE:bosinfo> ${CMAKE_CURRENT_BINARY_DIR}/file006.bos ${CMAKE_CURRENT_BINARY_DIR})
 set_property( TEST INFO_COMPARE_DATA_1 PROPERTY DEPENDS FPTOBOS_DATA_1)
 
 # Event display. Needs a virtual X server (xvfb-run, or JADEZ_TEST_DISPLAY set); skipped otherwise.

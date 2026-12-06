@@ -13,7 +13,8 @@
 #   JADE_EXE_LINKER_FLAGS (the linker flags of the build: -m32, the libraries of the vendor compilers)
 #   JADE_EXECUTABLES and JADE_LIBRARIES (names), JADE_<name>_EXECUTABLE and JADE_<name>_LIBRARY (full paths),
 #   JADE_EXECUTABLE_PATHS (full paths of all executables)
-#   JADE_H2ROOT (the installed jade_h2root), JADE_LUMI_DAT (lumi.dat), JADE_HELP_DATASET (F22BOW.HELP.DATASET):
+#   JADE_H2ROOT (the installed jade_h2root), JADE_LUMI_DAT (lumi.dat), JADE_HELP_DATASET (F22BOW.HELP.DATASET),
+#   JADE_MANAGE_JADE_DATA (the Python script manage_jade_data of the data catalogue):
 #   full paths, empty if the file is not installed
 #   JADE_LIBRARIES_STATIC (full paths of all libraries)
 #   JADE_CERNLIB_LIBRARIES, JADE_MOTIF_LIBRARIES, JADE_X11_LIBRARIES, JADE_BLAS_LIBRARIES, JADE_LAPACK_LIBRARIES,
@@ -23,7 +24,7 @@
 # Macros and functions: jade_use_toolchain() (before project(): compilers, environment), jade_use_flags() (after
 # project(): compiler and linker flags of the build), jade_link_group(<target> <libraries>...) (static libraries that
 # refer to each other), jade_fortran_test(<test> <GNU env> <Intel env> <NAG env>) (environment of a test per Fortran
-# compiler). After project(): the targets CERNLIB::packlib/kernlib/mathlib, LAPACK::LAPACK, BLAS::BLAS (found as
+# compiler), jade_fortran_env(<variable> ...) (the same as a string for shell scripts). After project(): the targets CERNLIB::packlib/kernlib/mathlib, LAPACK::LAPACK, BLAS::BLAS (found as
 # dependencies) and the lists JADE_CORE_TARGETS and JADE_CERNLIB_TARGETS.
 # With JADE_NO_TARGETS set only the variables and the macro are defined (usable before project()).
 
@@ -67,7 +68,7 @@ foreach(_e IN LISTS JADE_EXECUTABLES)
   list(APPEND JADE_EXECUTABLE_PATHS "${JADE_${_e}_EXECUTABLE}")
 endforeach()
 
-# the installation must be complete: every executable, jadez and jade_h2root, and the files of the parts that were built.
+# the installation must be complete: every executable, jadez, jade_h2root and jadedatainfo, and the files of the parts that were built.
 # Otherwise the
 # package counts as not found (find_package(JADE REQUIRED) stops with the message).
 set(_jade_missing)
@@ -80,13 +81,17 @@ set(_jade_files "${JADE_DATA_DIR}/F22BOW.HELP.DATASET")
 if("jtuple" IN_LIST JADE_PARTS)
   list(APPEND _jade_files "${JADE_DATA_DIR}/lumi.dat")
 endif()
+if("datacatalog" IN_LIST JADE_PARTS)
+  list(APPEND _jade_files "${JADE_BIN_DIR}/manage_jade_data")
+endif()
 foreach(_f IN LISTS _jade_files)
   if(NOT EXISTS "${_f}")
     list(APPEND _jade_missing "${_f}")
   endif()
 endforeach()
-# jadez and jade_h2root (the h2root of ROOT 6.40 crashes on 64 bit machines) are always required
-set(_jade_required_exe jadez jade_h2root)
+# jadez, jade_h2root (the h2root of ROOT 6.40 crashes on 64 bit machines) and jadedatainfo (the run table of a raw data
+# file, used by the tests) are always required
+set(_jade_required_exe jadez jade_h2root jadedatainfo)
 if("jtuple" IN_LIST JADE_PARTS)
   list(APPEND _jade_required_exe taklumi)
 endif()
@@ -110,6 +115,10 @@ endif()
 set(JADE_LUMI_DAT "")
 if(EXISTS "${JADE_DATA_DIR}/lumi.dat")
   set(JADE_LUMI_DAT "${JADE_DATA_DIR}/lumi.dat")
+endif()
+set(JADE_MANAGE_JADE_DATA "")
+if(EXISTS "${JADE_BIN_DIR}/manage_jade_data")
+  set(JADE_MANAGE_JADE_DATA "${JADE_BIN_DIR}/manage_jade_data")
 endif()
 set(JADE_HELP_DATASET "")
 if(EXISTS "${JADE_DATA_DIR}/F22BOW.HELP.DATASET")
@@ -135,6 +144,23 @@ macro( jade_fortran_test testname gnuenv  intelenv nagenv)
      set_property( TEST ${testname} PROPERTY ENVIRONMENT "${nvenv}")
   endif()
 endmacro( jade_fortran_test )
+
+# jade_fortran_env(<variable> <GNU environment> <Intel environment> <NAG environment>): the same selection as
+# jade_fortran_test, but the result is a plain string, for a shell script: <variable> is set to NAME=VALUE (several
+# separated by blanks) of the Fortran compiler of the project, e.g. to be used as "env ${variable} program".
+function(jade_fortran_env var gnuenv intelenv nagenv)
+  set(_jade_env "")
+  if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
+    set(_jade_env "${gnuenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
+    set(_jade_env "${intelenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
+    set(_jade_env "${nagenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "PGI|NVHPC")
+    string(REPLACE "GFORTRAN_CONVERT_UNIT" "FORT_CONVERT_UNIT" _jade_env "${gnuenv}")
+  endif()
+  set(${var} "${_jade_env}" PARENT_SCOPE)
+endfunction()
 
 # jade_use_toolchain(): call it before project(): the compilers of the installation (unless given), the environment of
 # the toolchain (setvars.sh of oneAPI, PATH of the vendor compilers, ...) for the configuration, and for the compilation
