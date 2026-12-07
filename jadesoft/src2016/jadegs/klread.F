@@ -70,6 +70,15 @@ C
 C        2 FORMAT STATEMENTS IMPROVED
 C                                        29.01. 88      C.B.
 C
+C        CALIBRATION AS OF A DATE (SUPERV CONTROL CARD CALDATE, COMMON
+C        /CKLDAT/ ICALDT = DAY, MONTH, YEAR; 0 = OFF): UPDATE RECORDS
+C        WRITTEN AFTER THE DATE ARE SKIPPED, AND BEFORE 19.12.85 THE
+C        RUNS 16800-20274 GET THE CONSTANTS OF THE PERIOD FROM 15699
+C        (TABLE OF 16.5.84; THE PERIOD FROM 16803 OF THE TABLE OF 1985,
+C        KLREAD0, IS NOT REPRODUCED). REPRODUCES THE PATTERN RECOGNITION
+C        OF THE 1984 REDUCTION (TAPES WRITTEN IN OCTOBER 1984).
+C                                        2026
+C
 C-----------------------------------------------------------------------
 C
       IMPLICIT INTEGER*2 (H)
@@ -106,6 +115,9 @@ C
      $               ,IDUMM(2),ICALFL
 C
       COMMON /CMCCAL/ LBMC(17)  ! PMF 28/10/99 LBMC(16)->LBMC(17)
+      COMMON /CKLDAT/ ICALDT(3)
+      DIMENSION JCALDT(6)
+      DATA KCALDT /-1/, KTPER /-1/
       DIMENSION NAME(18),LENG(18),MAXL(18)
 C
       DATA NBANKS /17/
@@ -325,6 +337,29 @@ CAV  IT LOOKS THE TWO LAST ARE SWITCHED FOR WHATEVER STUPID REASON
       ITIME(5)=HDATA(IHHEAD+8)      
       ENDIF
 CAV
+C                                       CALIBRATION AS OF A DATE
+      IF(KCALDT.LT.0) THEN
+        KCALDT = 0
+        KTPER  = 0
+        IF(ICALDT(3).GT.0) THEN
+          JCALDT(1) = 0
+          JCALDT(2) = 0
+          JCALDT(3) = 0
+          JCALDT(4) = ICALDT(1)
+          JCALDT(5) = ICALDT(2)
+          JCALDT(6) = ICALDT(3)
+          KDUMMY = -1
+          KCALDT = KTMCON(JCALDT,NOW,KDUMMY)
+          JCALDT(4) = 19
+          JCALDT(5) = 12
+          JCALDT(6) = 1985
+          KTPER  = KTMCON(JCALDT,NOW,KDUMMY)
+          PRINT 2950, ICALDT, KCALDT
+ 2950     FORMAT(' KLREAD: CALIBRATION AS OF ',I2,'.',I2,'.',I4,
+     ,           ', TIME',I12)
+          IF(KCALDT.LE.0) STOP 'KLREAD: INVALID CALDATE'
+        ENDIF
+      ENDIF
       IEVTIM=KTMCON(ITIME,NOW,LASTIM)
 C
 C                          CHECK IF EVENT TIME IN RANGE OF CONSTANTS
@@ -408,6 +443,9 @@ C---     CONDITION.
 C---
       GOTO 6
    12 CONTINUE
+C                                       CALIBRATION AS OF A DATE: SKIP
+C                                       RECORDS WRITTEN AFTER IT
+      IF(KCALDT.GT.0 .AND. KTWRIT.GT.KCALDT) GOTO 6
 C****** TEMPORARY CHANGE TO COPE WITH KALWRK0 ERROR
 C     IF(IBANK.NE.1 .OR. JBUF(8).NE.7298) GOTO 70
 C     NOUT = IBUF(1)
@@ -598,6 +636,11 @@ C                                       FIND RUN PERIOD
          IF(NRUN.LT.IRUNAR(IDRUN)) GOTO 211
   210 CONTINUE
   211 CONTINUE
+C                                       CALIBRATION AS OF A DATE:
+C                                       NO PERIOD FROM 16800 BEFORE
+C                                       19.12.85
+      IF(KCALDT.GT.0 .AND. KCALDT.LT.KTPER .AND. IDRUN.EQ.17)
+     ,   IDRUN = 16
 C
 C                                       CHECK IF NEW CONSTANTS
       IF(IDRUN.EQ.IDRUN0 .AND. LBJTAB.EQ.0) GOTO 270
@@ -782,6 +825,8 @@ C
 * Range of variable NBANKS is 1 ... 17, so expansion of array LBMC is needed
       COMMON /CMCCAL/ LBMC(17)
       DATA LBMC /0,0,0,0,0,  0,0,0,0,0,  0,0,0,0,0,  0,0 /
+      COMMON /CKLDAT/ ICALDT(3)
+      DATA ICALDT /0,0,0/
 *** PMF (end)
 C
       END

@@ -101,6 +101,13 @@ C USER Parameters
 C - I/O options
       INTEGER IOHIST,IOBANK
       LOGICAL LMUON
+C - Calibration as of a date (KLREAD) and redo of the pattern recognition
+C   of reduced real data (HEADFX)
+      COMMON /CKLDAT/ ICALDT(3)
+      INTEGER ICALDT
+      COMMON /CREPAT/ LREPAT
+      INTEGER LREPAT
+      LOGICAL LREPA
       LOGICAL LBANK,LHIST
       DATA IOBANK/41/, IOHIST/42/
 C - Misc
@@ -187,6 +194,15 @@ C Muon analysis (level 8; the raw muon bank MUEV of Monte Carlo events
 C comes from the toy simulation in MCJADE, card MUMC ON)
       LMUON=.FALSE.
       CALL FFKEY('MUON',LMUON,1,'LOGI')
+C Calibration as it was on a date (day month year): KLREAD skips the
+C update records written later and uses the run periods of that time,
+C e.g. CALDATE 17 10 1984 for the reduction of the 1984 data; before
+C 26.6.1987 ADPATR uses the PATREC limits of that time (CALDATE 9 12
+C 1986 for the reduction of the 1986 data).
+      CALL FFKEY('CALDATE',ICALDT,3,'INTE')
+C Redo the pattern recognition of real data that have PATR already
+      LREPA=.FALSE.
+      CALL FFKEY('REPATR',LREPA,1,'LOGI')
 C Calibrations constants reading options
       CALL FFKEY('MUCA',LLBMC(1),1,'LOGI')
       CALL FFKEY('LGMA',LLBMC(2),1,'LOGI')
@@ -247,6 +263,12 @@ C... Check some parameters
       ELSE
          IEVTL=9999999
       ENDIF
+      LREPAT=0
+      IF( LREPA ) LREPAT=1
+      IF( ICALDT(3).GT.0 ) WRITE(*,'(A,3I5)')
+     >     'USER: calibration as of (day month year)',ICALDT
+      IF( LREPA ) WRITE(*,'(A)')
+     >     'USER: pattern recognition redone for real data with PATR'
 C... Set calibration constants reading options
       DO I=1,16
          IF( LLBMC(I) ) THEN

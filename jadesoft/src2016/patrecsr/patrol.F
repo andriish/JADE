@@ -390,18 +390,28 @@ C         SET IPHST TO LOWEST R HIT (HIGH IPHT)
 CCCC      IPHST=IPHT
           IPHST=HPHT9 - HLDHT + 1
           WIRSET=WIRMSK(INCELL)
-          DO 2020 NH1=NH0,NH9,4
+C 2026: fixed. The hit test at 8000 returns to 2020 (next hit), as
+C         the original DO 2020 loop did (IBM extended range). The 1999
+C         port returned behind the loop (2021, see the PMF comments
+C         below), so only the first unused hit of each cell was tried.
+C         Explicit loop instead of DO.
+C         DO 2020 NH1=NH0,NH9,4
+          NH1=NH0-4
+ 2020     NH1=NH1+4
+          IF(NH1.GT.NH9)GOTO2021
           INWIRE=HDATA(NH1)
           INWIRE=ISHFTR(INWIRE,3)
           LAYER=LAND(INWIRE,15)+1
           MAND=hLAND(WIRSET,LAYBIT(LAYER)) ! PMF 28/06/99: hland (N.B.: WIRSET,LAYBIT= I*2)
           IF(MAND.NE.0)GOTO2020
           GOTO8000
- 2020     CONTINUE
+C2020     CONTINUE
 *** PMF 15/10/99: new label added for a later GOTO statement
 *** PMF 28/05/03: this interpretation might be wrong!!!
  2021     CONTINUE
 *** PMF (end)
+C 2026: the interpretation was wrong, fixed above (label 2020 is the
+C         next hit again, 2021 the end of the loop).
           WIRMSK(INCELL)=WIRSET
 C
 C==============================================
@@ -1170,8 +1180,10 @@ C######################################################################
  8710     LAYEXT=LAYEXT+1
 *** PMF 15/10/99:new GOTO label introduced behind the 'END DO'-CONTINUE statement at label 2020
 * 8720     GOTO(2020,2190,3450),IRETRN
- 8720     GOTO(2021,2190,3450),IRETRN
+*8720     GOTO(2021,2190,3450),IRETRN
 *** PMF (end)
+C 2026: fixed, back to 2020 (next hit of the loop above)
+ 8720     GOTO(2020,2190,3450),IRETRN
 C
 C         ---------------
 C         BAD  HIT RETURN
@@ -1188,8 +1200,10 @@ C######################################################################
 C######################################################################
 *** PMF 15/10/99: new GOTO label introduced behind the 'END DO'-CONTINUE statement at label 2020
 *          GOTO(2020,2190,3470),IRETRN
-          GOTO(2021,2190,3470),IRETRN
+*         GOTO(2021,2190,3470),IRETRN
 *** PMF (end)
+C 2026: fixed, back to 2020 (next hit of the loop above)
+          GOTO(2020,2190,3470),IRETRN
 C ----- ERROR 3 ILLEGAL RETURN VALUE
           CALLERRORM('PATROL  ',3,NTRAK)
           RETURN
