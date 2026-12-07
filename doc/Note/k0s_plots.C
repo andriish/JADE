@@ -84,8 +84,10 @@ static void mass(const std::string& dir, const std::string& out, const Samples& 
 
 // panels: 0 distance of the helices, 1 distance of the vertex from the primary vertex, 2 difference of z,
 // 3 z of the primary vertex, 4 chi2 of the fit of the vertex, 5 number of selected tracks of the event
+// the pad of the panel k of the sample row: one row per sample with ncol panels, or, with nsamp > 0, one column per
+// sample (nsamp columns) and one row per panel
 static void cutsrow(TCanvas& c, int row, int ncol, const std::vector<int>& panels, const std::string& file,
-                    const char* tt) {
+                    const char* tt, int nsamp = 0) {
     std::ifstream in(file);
     TH1D* h[6] = {new TH1D(Form("hg%d", row), tt, 40, 0, 20), new TH1D(Form("hr%d", row), tt, 40, 0, 400),
                   new TH1D(Form("hz%d", row), tt, 40, 0, 200), new TH1D(Form("hp%d", row), tt, 40, -800, 800),
@@ -140,7 +142,7 @@ static void cutsrow(TCanvas& c, int row, int ncol, const std::vector<int>& panel
                              "#chi^{2} of the fit of the vertex", "selected tracks of the event"};
     for (size_t k = 0; k < panels.size(); k++) {
         int j = panels[k];
-        c.cd(row * ncol + k + 1);
+        c.cd(nsamp > 0 ? int(k) * nsamp + row + 1 : row * ncol + int(k) + 1);
         bool lin = (j == 3 || j == 5);
         if (!lin) gPad->SetLogy();
         gPad->SetLeftMargin(0.19);
@@ -210,25 +212,21 @@ static void cutsrow(TCanvas& c, int row, int ncol, const std::vector<int>& panel
     }
 }
 
-// the two groups of the plots of the cuts, real data (top row) and Pythia8 hadronic events (bottom row), three
-// plots each: the variables of the events and the first of the pairs (k0s_event: z of the primary vertex, number
+// the two groups of the plots of the cuts, three plots for each sample (with two samples, the real data and the
+// Pythia8 hadronic events, one column per sample and one row per variable; else one row per sample): the variables of the events and the first of the pairs (k0s_event: z of the primary vertex, number
 // of selected tracks, distance of the helices) and the variables of the vertex of the pairs (k0s_cuts: distance
 // of the vertex from the primary vertex, difference of z, chi2 of the fit)
 static void cuts(const std::string& dir, const std::string& out, const Samples& S, const std::string& suffix) {
     const int nr = S.size();
-    {
-        TCanvas c(("kevent" + suffix).c_str(), "kevent", 1200, 350 * nr);
-        c.Divide(3, nr);
-        std::vector<int> p = {3, 5, 0};
-        for (int r = 0; r < nr; r++) cutsrow(c, r, 3, p, dir + "/k0s_" + S[r].first + "_dist.txt", title_of(dir, S[r]).c_str());
-        c.SaveAs((out + "/k0s_event" + suffix + ".pdf").c_str());
-    }
-    {
-        TCanvas c(("kcuts" + suffix).c_str(), "kcuts", 1200, 350 * nr);
-        c.Divide(3, nr);
-        std::vector<int> p = {1, 2, 4};
-        for (int r = 0; r < nr; r++) cutsrow(c, r, 3, p, dir + "/k0s_" + S[r].first + "_dist.txt", title_of(dir, S[r]).c_str());
-        c.SaveAs((out + "/k0s_cuts" + suffix + ".pdf").c_str());
+    const bool cols = (nr == 2);  // 3 rows x 2 columns
+    const char* names[2] = {"event", "cuts"};
+    const std::vector<int> pp[2] = {{3, 5, 0}, {1, 2, 4}};
+    for (int g = 0; g < 2; g++) {
+        TCanvas c(("k" + std::string(names[g]) + suffix).c_str(), names[g], cols ? 520 * nr : 1200, cols ? 1050 : 350 * nr);
+        if (cols) c.Divide(nr, 3); else c.Divide(3, nr);
+        for (int r = 0; r < nr; r++)
+            cutsrow(c, r, 3, pp[g], dir + "/k0s_" + S[r].first + "_dist.txt", title_of(dir, S[r]).c_str(), cols ? nr : 0);
+        c.SaveAs((out + "/k0s_" + names[g] + suffix + ".pdf").c_str());
     }
 }
 
@@ -296,19 +294,19 @@ void k0s_plots(const char* dir = "../../buildGNU64/test", const char* out = "Fig
     // data chain (tag data_1); the Monte Carlo: Pythia8 at 35.0 GeV with the QCD shower, 10000 events (tag mc_7); all with the
     // cuts of k0sstrict.card.
     std::string d = "data_2";
-    std::string dtitle = "JADE, multihadron events 1986, @ECM";
-    if (!std::ifstream(std::string(dir) + "/k0s_data_2_dist.txt").good()) { d = "data_1"; dtitle = "JADE, real data sample, @ECM"; }
+    std::string dtitle = "JADE 1986, multihadrons, @ECM";
+    if (!std::ifstream(std::string(dir) + "/k0s_data_2_dist.txt").good()) { d = "data_1"; dtitle = "JADE, data sample, @ECM"; }
     Samples A;
     A.push_back(std::make_pair(d, dtitle));
-    A.push_back(std::make_pair(std::string("mc_7"), std::string("Pythia8 hadronic events, @ECM")));
+    A.push_back(std::make_pair(std::string("mc_7"), std::string("Pythia8, q#bar{q}, @ECM")));
     mass(dir, out, A, "");
     energy(dir, out, A, "");
     cuts(dir, out, A, "");
     // the simulated muon pairs, pion pairs and K0S pairs (dummy generator), strict cuts
     Samples B;
-    B.push_back(std::make_pair("mc_4", "Pythia8 #mu^{+}#mu^{-}, 34.6 GeV"));
-    B.push_back(std::make_pair("mc_5", "e^{+}e^{-} #rightarrow #pi^{+}#pi^{-}, 34.6 GeV"));
-    B.push_back(std::make_pair("mc_6", "e^{+}e^{-} #rightarrow K^{0}_{S}K^{0}_{S}, 14 GeV"));
+    B.push_back(std::make_pair("mc_4", "Pythia8, #mu^{+}#mu^{-}, @ECM"));
+    B.push_back(std::make_pair("mc_5", "dummy gen., #pi^{+}#pi^{-}, @ECM"));
+    B.push_back(std::make_pair("mc_6", "dummy gen., K^{0}_{S}K^{0}_{S}, @ECM"));
     mass(dir, out, B, "_lept");
     energy(dir, out, B, "_lept");
     cuts(dir, out, B, "_lept");
