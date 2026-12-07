@@ -196,7 +196,9 @@ C comes from the toy simulation in MCJADE, card MUMC ON)
       CALL FFKEY('MUON',LMUON,1,'LOGI')
 C Calibration as it was on a date (day month year): KLREAD skips the
 C update records written later and uses the run periods of that time,
-C e.g. CALDATE 17 10 1984 for the reduction of the 1984 data.
+C e.g. CALDATE 17 10 1984 for the reduction of the 1984 data; before
+C 26.6.1987 ADPATR uses the PATREC limits of that time (CALDATE 9 12
+C 1986 for the reduction of the 1986 data).
       CALL FFKEY('CALDATE',ICALDT,3,'INTE')
 C Redo the pattern recognition of real data that have PATR already
       LREPA=.FALSE.

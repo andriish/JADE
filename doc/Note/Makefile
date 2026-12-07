@@ -273,9 +273,12 @@ $(W)/.mc6_superv: $(W)/.mc6_mcjade
 
 # --- K0S -> pi+ pi- analysis (test/src/k0s.f) of the BOS files of superv
 # (k0s stops with an error if no pair is combined, e.g. for the pion pairs, which is no failure here)
+# The events K0S K0S of the dummy generator have four tracks: they are analysed with the card k0s.card and NTMIN 2 (k0s_ntmin2.card).
 $(W)/.k0s: $(W)/.data_superv $(W)/.mc1_superv $(W)/.mc3_superv $(W)/.mc4_superv $(W)/.mc5_superv $(W)/.mc6_superv
-	cd $(W) && for s in "data_1 supervfile006" "mc_1 superv1" "mc_3 superv3" "mc_4 superv4" "mc_5 superv5" "mc_6 superv6"; do set -- $$s; \
-	  env $(K0SE) $(BLD)/k0s $(W)/$$2.bos $(W)/k0s_$$1.txt $(W)/k0s_$$1_dist.txt $(TESTDIR)/cards/k0s.card > k0s_$$1.log 2>&1 || true; done && touch $@
+	sed 's/^NTMIN .*/NTMIN 2/' $(TESTDIR)/cards/k0s.card > $(W)/k0s_ntmin2.card
+	cd $(W) && for s in "data_1 supervfile006 $(TESTDIR)/cards/k0s.card" "mc_1 superv1 $(TESTDIR)/cards/k0s.card" "mc_3 superv3 $(TESTDIR)/cards/k0s.card" \
+	  "mc_4 superv4 $(TESTDIR)/cards/k0s.card" "mc_5 superv5 $(TESTDIR)/cards/k0s.card" "mc_6 superv6 $(W)/k0s_ntmin2.card"; do set -- $$s; \
+	  env $(K0SE) $(BLD)/k0s $(W)/$$2.bos $(W)/k0s_$$1.txt $(W)/k0s_$$1_dist.txt $$3 > k0s_$$1.log 2>&1 || true; done && touch $@
 
 # --- event display (jadez, needs a virtual X display): the scripts of the tests make the pictures
 # JADE.nnn.ps in $(W)/rphidisplay and $(W)/mcdisplay
