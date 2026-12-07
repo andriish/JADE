@@ -46,6 +46,16 @@ C
 *
       LENTR = IEVENT(II+3)
       LHEAD = IEVENT(II+1)
+*                  Bounds check: a damaged bank (found in JAD162/file001)
+*                  has a garbage number of tracks, which made the loop
+*                  below run (almost) forever
+      IF(NTR.GT.1000.OR.LENTR.LE.0.OR.LENTR.GT.200.OR.LHEAD.LE.0
+     $   .OR.LHEAD+NTR*LENTR.GT.IEVENT(IPPATR)+8) THEN
+        WRITE(6,4546) NTR,LENTR
+ 4546   FORMAT(' PRIPATR WARNING: corrupt PATR bank, NTR = ',I12,
+     $         ' LENTR = ',I12,', bank not printed')
+        GO TO 9999
+      ENDIF
       KTR = 0
       II = II + LHEAD
       III = II - LENTR 

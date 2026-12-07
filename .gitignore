@@ -3,6 +3,8 @@
 # is not matched.
 /build*/
 /install*/
+# the database of the data catalogue (62 MB, made by manage_jade_data) is a local result, not committed
+datacatalog/*.sqlite
 doc/Note/work/
 doc/Note/*.aux
 doc/Note/*.bbl
@@ -15,3 +17,4 @@ doc/Note/*.toc
 doc/Note/*.failed
 test/src/Testing/
 doc/Note/JADE2026-draft.pdf
+__pycache__/

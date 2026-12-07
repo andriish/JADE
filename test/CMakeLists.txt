@@ -85,6 +85,8 @@ configure_file(${JADE_CAL_DIR}/bupdat0.b    ${CMAKE_CURRENT_BINARY_DIR}/bupdat0.
 configure_file(${JADE_CAL_DIR}/bupdat1      ${CMAKE_CURRENT_BINARY_DIR}/bupdat1 COPYONLY)
 configure_file(${JADE_CAL_DIR}/bupdat1.b    ${CMAKE_CURRENT_BINARY_DIR}/bupdat1.b COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jadetapes/JAD073/file006    ${CMAKE_CURRENT_BINARY_DIR}/jadetapes/JAD073/file006 COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jadetapes/JAD152/file006_slice ${CMAKE_CURRENT_BINARY_DIR}/jadetapes/JAD152/file006_slice COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/jadetapes/JAD174/file006_slice ${CMAKE_CURRENT_BINARY_DIR}/jadetapes/JAD174/file006_slice COPYONLY)
 # Factor for all time limits of the tests (default 200 s per test, the display tests have longer limits,
 # and the timeout of jadez inside their scripts), for slow machines, e.g. 20 for the s390x image emulated
 # with QEMU: cmake -DJADE_TEST_TIMEOUT_FACTOR=20 (jadetest.sh --timeout-factor=20)
@@ -139,18 +141,38 @@ set_property( TEST BOSINFO_DATA_1 PROPERTY  DEPENDS FPTOBOS_DATA_1)
 set_property( TEST BOSINFO_DATA_1 PROPERTY  PASS_REGULAR_EXPRESSION "mean CM energy")
 jade_fortran_test(BOSINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=big_endian\;native:2" "F_UFMTENDIAN=big:2" "FORT_CONVERT2=big_ieee")
 
-# The same for the raw FPACK file, read directly with the unpacking routines of fptobos (src/fpinfo.f)
-set(FPINFO_UNP unpjad.f unpaff.f bytswp.f chasci.f cnvibm3e.f chebcd.f twoin1.f pripatr.f prihead.f prizvtx.f prizehd.f prize4v.f prilgcl.f prigvtx.f primur1.f primur2.f pritpev.f pritptr.f pritpvx.f pritagg.f)
-list(TRANSFORM FPINFO_UNP PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/../fptobos/src/")
-add_executable(fpinfo ${CMAKE_CURRENT_SOURCE_DIR}/src/fpinfo.f ${FPINFO_UNP})
-jade_link_group(fpinfo ${JADE_CORE_TARGETS} ${JADE_CERNLIB_TARGETS})
-add_test(NAME FPINFO_DATA_1 COMMAND fpinfo ${JADE_SAMPLE_TAPE})
-set_property( TEST FPINFO_DATA_1 PROPERTY PASS_REGULAR_EXPRESSION "mean CM energy")
-jade_fortran_test(FPINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
+# The same for the raw FPACK file, read directly with the unpacking routines of fptobos: jadedatainfo of the installation
+# (datacatalog/jadedatainfo.f)
+add_test(NAME JADEDATAINFO_DATA_1 COMMAND ${JADE_jadedatainfo_EXECUTABLE} ${JADE_SAMPLE_TAPE})
+set_property( TEST JADEDATAINFO_DATA_1 PROPERTY PASS_REGULAR_EXPRESSION "mean CM energy")
+jade_fortran_test(JADEDATAINFO_DATA_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
 
-# the same chain: the output of fpinfo (FPACK file) and bosinfo (BOS file made from it) must be equal
-add_test(NAME INFO_COMPARE_DATA_1 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/info_compare.sh $<TARGET_FILE:fpinfo> ${JADE_SAMPLE_TAPE} $<TARGET_FILE:bosinfo> ${CMAKE_CURRENT_BINARY_DIR}/file006.bos ${CMAKE_CURRENT_BINARY_DIR})
+# the same chain: the runs of jadedatainfo (FPACK file) and of bosinfo (BOS file made from it) must be equal
+add_test(NAME INFO_COMPARE_DATA_1 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/info_compare.sh ${JADE_jadedatainfo_EXECUTABLE} ${JADE_SAMPLE_TAPE} $<TARGET_FILE:bosinfo> ${CMAKE_CURRENT_BINARY_DIR}/file006.bos ${CMAKE_CURRENT_BINARY_DIR})
 set_property( TEST INFO_COMPARE_DATA_1 PROPERTY DEPENDS FPTOBOS_DATA_1)
+
+# A RAW file (activity flag 0, no PATR/LGCL): records of JAD152/file006 with 30 events of the runs 17993-18008, 7 of
+# which (run 18008) are also in the REDUC1 sample file above
+set(JADE_RAW_TAPE ${CMAKE_CURRENT_SOURCE_DIR}/jadetapes/JAD152/file006_slice)
+# The RAW file (jadetapes/JAD152/file006_slice): the processing stage found by jadedatainfo, and the comparison of the 7 events
+# that are also in the REDUC1 sample file: the banks of the raw file must be the same words there (raw_compare.sh); the JETC of
+# REDUC1 is the calibrated one, the raw one is its second bank.
+add_test(NAME JADEDATAINFO_RAW_1 COMMAND ${JADE_jadedatainfo_EXECUTABLE} ${JADE_RAW_TAPE})
+set_property( TEST JADEDATAINFO_RAW_1 PROPERTY PASS_REGULAR_EXPRESSION "FILELEVEL RAW +30 +0 +0")
+jade_fortran_test(JADEDATAINFO_RAW_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
+add_test(NAME RAW_REDUC1_COMPARE_1 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/raw_compare.sh ${JADE_jadedatainfo_EXECUTABLE} ${JADE_RAW_TAPE} ${JADE_SAMPLE_TAPE} ${CMAKE_CURRENT_BINARY_DIR} 7)
+set_property( TEST RAW_REDUC1_COMPARE_1 PROPERTY PASS_REGULAR_EXPRESSION "PASS: the raw banks are the same")
+
+# A file of events in the compressed ZE4V format (no HEAD bank): the first 6 records of JAD174/file006 (149 events, 64 runs).
+# ze4vdatainfo of the installation (datacatalog/ze4vdatainfo.f) reads the runs, the events and the beam energy from the bank
+# ZE4V; jadedatainfo finds no event with a HEAD bank in it (manage_jade_data then tries ze4vdatainfo)
+set(JADE_ZE4V_TAPE ${CMAKE_CURRENT_SOURCE_DIR}/jadetapes/JAD174/file006_slice)
+add_test(NAME ZE4VDATAINFO_ZE4V_1 COMMAND ${JADE_ze4vdatainfo_EXECUTABLE} ${JADE_ZE4V_TAPE})
+set_property( TEST ZE4VDATAINFO_ZE4V_1 PROPERTY PASS_REGULAR_EXPRESSION "events with bank ZE4V: +149.*number of runs: +64")
+jade_fortran_test(ZE4VDATAINFO_ZE4V_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
+add_test(NAME JADEDATAINFO_ZE4V_1 COMMAND ${JADE_jadedatainfo_EXECUTABLE} ${JADE_ZE4V_TAPE})
+set_property( TEST JADEDATAINFO_ZE4V_1 PROPERTY WILL_FAIL TRUE)
+jade_fortran_test(JADEDATAINFO_ZE4V_1 "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
 
 # Event display. Needs a virtual X server (xvfb-run, or JADEZ_TEST_DISPLAY set); skipped otherwise.
 add_test(NAME JADEZ_DATA_1 COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/jadez_test.sh ${JADE_BIN_DIR}/jadez
