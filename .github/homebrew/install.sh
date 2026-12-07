@@ -2,7 +2,8 @@
 # Install the JADE Homebrew formulae (.github/homebrew/Formula) into the local tap jade/hep.
 # Uses the bottles on ghcr.io when they exist for the current recipe and macOS,
 # otherwise Homebrew builds from source.
-# Usage: bash .github/homebrew/install.sh [formula ...]      (default: cernlib hepmc3)
+# Usage: bash .github/homebrew/install.sh [formula ...]      (default: cernlib hepmc3; jade: the JADE software,
+#        installs cernlib and hepmc3 first)
 #   JADE_BOTTLES_OWNER   GitHub owner of the bottles (default: $GITHUB_REPOSITORY_OWNER or andriish)
 #   JADE_REINSTALL=1     reinstall formulae that are already installed
 set -euo pipefail
@@ -11,6 +12,11 @@ owner=$(echo "${JADE_BOTTLES_OWNER:-${GITHUB_REPOSITORY_OWNER:-andriish}}" | tr 
 root_url="https://ghcr.io/v2/${owner}/jade"
 tap=jade/hep
 if [ $# -gt 0 ]; then formulae=("$@"); else formulae=(cernlib hepmc3); fi
+# jade needs cernlib and hepmc3 of this tap: put them first
+case " ${formulae[*]} " in
+  *" jade "*) rest=(); for f in "${formulae[@]}"; do case $f in cernlib|hepmc3|jade) ;; *) rest+=("$f");; esac; done
+              formulae=(cernlib hepmc3 ${rest[@]+"${rest[@]}"} jade) ;;
+esac
 
 tapdir="$(brew --repository)/Library/Taps/jade/homebrew-hep"
 [ -d "$tapdir" ] || brew tap-new --no-git "$tap"

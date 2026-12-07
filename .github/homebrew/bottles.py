@@ -3,8 +3,9 @@
 
 The bottles live on GitHub Packages (ghcr.io) under <root_url>/<formula>,
 tagged <pkg_version>-<rebuild>.  The rebuild number is derived from the
-SHA-256 of the formula file in .github/homebrew/Formula, so every change of a
-recipe gives a new tag and therefore new bottles.
+SHA-256 of the formula file in .github/homebrew/Formula (and of the recipes of the
+formulae of this tap it depends on, TAP_DEPS), so every change of a recipe gives a
+new tag and therefore new bottles.
 
 Subcommands:
   rebuild FORMULA.rb                 print the rebuild number of a recipe
@@ -17,6 +18,7 @@ Subcommands:
 """
 import hashlib
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -28,9 +30,20 @@ INDEX_TYPES = ", ".join([
 ])
 
 
+# Formulae of this tap that a recipe links against: their recipes enter its rebuild number, so a
+# changed dependency gives new bottles of the dependent formula as well.
+TAP_DEPS = {"jade": ["cernlib", "hepmc3"]}
+
+
 def rebuild_number(path):
+    h = hashlib.sha256()
     with open(path, "rb") as f:
-        digest = hashlib.sha256(f.read()).hexdigest()
+        h.update(f.read())
+    name = os.path.splitext(os.path.basename(path))[0]
+    for dep in TAP_DEPS.get(name, []):
+        with open(os.path.join(os.path.dirname(path), dep + ".rb"), "rb") as f:
+            h.update(f.read())
+    digest = h.hexdigest()
     # 6 hex digits: unique enough, and a valid OCI tag / bottle file name.
     return int(digest[:6], 16) + 1
 
