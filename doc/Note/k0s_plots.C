@@ -1,11 +1,9 @@
-// Plots of the Fortran analysis test/src/k0s.f (tests K0S_DATA_1, K0S_MC_1, K0S_MC_3) for the note:
-//  - the invariant mass of the pi+ pi- pairs (files k0s_data_1.txt, k0s_mc_1.txt, k0s_mc_3.txt:
-//    bin centre, contents, error)
-//  - the sum of the track energies of an event (the lines H for the events with 5 or more selected tracks and L for fewer
-//    in the files *_dist.txt of the three samples)
-//  - the distributions of the distances of the cuts (files k0s_data_1_dist.txt, k0s_mc_3_dist.txt: the lines G, R, Z with the bin
-//    centre in mm and the contents; the first lines have the cuts)
-// usage: root -l -b -q 'k0s_plots.C("<directory of the tests>","<output directory>")'
+// Plots of the Fortran analysis test/src/k0s.f for the note (cuts of test/cards/k0sstrict.card), from the files of the
+// Makefile of the note (k0s_<tag>.txt: the invariant mass of the pi+ pi- pairs, bin centre, contents, error; k0s_<tag>_dist.txt:
+// the sums of the energies (lines H, L) and the distributions of the cuts (lines G, R, Z; the first lines have the cuts)):
+//  - the real data (multihadron events of 1986, data_2, or the data chain, data_1) and Pythia8 at 35 GeV (mc_7)
+//  - the simulated muon pairs, pion pairs and K0S pairs (mc_4, mc_5, mc_6)
+// usage: root -l -b -q 'k0s_plots.C("<work directory>","<output directory>")'
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -23,20 +21,23 @@
 // the samples: the tag of the files k0s_<tag>.txt and k0s_<tag>_dist.txt of the tests, and the title of the plots
 typedef std::vector<std::pair<std::string, std::string> > Samples;
 
-// title of a sample; for the real data the mean beam energy of the events (the line "# Ebeam" of the file *_dist.txt) is added
+// title of a sample; the mark @ECM in the title is replaced by the mean centre-of-mass energy of the events, twice the mean
+// beam energy of the line "# Ebeam" of the file *_dist.txt
 static std::string title_of(const std::string& dir, const std::pair<std::string, std::string>& smp) {
-    if (smp.first.compare(0, 4, "data") != 0) return smp.second;
+    std::string t = smp.second;
+    size_t k = t.find("@ECM");
+    if (k == std::string::npos) return t;
     std::ifstream in(dir + "/k0s_" + smp.first + "_dist.txt");
-    std::string line;
+    std::string line, ecm = "";
     while (std::getline(in, line)) {
         if (line.rfind("# Ebeam", 0) == 0) {
             double e = std::stod(line.substr(line.find(':') + 1));
             char buf[64];
-            snprintf(buf, sizeof(buf), ", E_{beam} = %.1f GeV", e);
-            return smp.second + buf;
+            snprintf(buf, sizeof(buf), "#LT#sqrt{s}#GT = %.1f GeV", 2. * e);
+            ecm = buf;
         }
     }
-    return smp.second;
+    return t.replace(k, 4, ecm);
 }
 
 static void mass(const std::string& dir, const std::string& out, const Samples& S, const std::string& suffix) {
@@ -291,19 +292,19 @@ static void energy(const std::string& dir, const std::string& out, const Samples
 
 void k0s_plots(const char* dir = "../../buildGNU64/test", const char* out = "Figures") {
     gStyle->SetOptStat(0);
-    // the real data sample and the hadronic Monte Carlo (Pythia8)
+    // the real data: the multihadron events of 1986 (JAD025, tag data_2) if they were analysed, otherwise the file of the
+    // data chain (tag data_1); the Monte Carlo: Pythia8 at 35.0 GeV with the QCD shower, 10000 events (tag mc_7); all with the
+    // cuts of k0sstrict.card.
+    std::string d = "data_2";
+    std::string dtitle = "JADE, multihadron events 1986, @ECM";
+    if (!std::ifstream(std::string(dir) + "/k0s_data_2_dist.txt").good()) { d = "data_1"; dtitle = "JADE, real data sample, @ECM"; }
     Samples A;
-    A.push_back(std::make_pair("data_1", "real data sample"));
-    A.push_back(std::make_pair("mc_1", "Pythia8 hadronic events, 34.6 GeV"));
-    A.push_back(std::make_pair("mc_3", "Pythia8 hadronic events, 43.8 GeV"));
+    A.push_back(std::make_pair(d, dtitle));
+    A.push_back(std::make_pair(std::string("mc_7"), std::string("Pythia8 hadronic events, @ECM")));
     mass(dir, out, A, "");
     energy(dir, out, A, "");
-    // the cuts: the real data sample and the Pythia8 events at 43.8 GeV
-    Samples A2;
-    A2.push_back(A[0]);
-    A2.push_back(A[2]);
-    cuts(dir, out, A2, "");
-    // the simulated muon pairs, pion pairs and K0S pairs (dummy generator)
+    cuts(dir, out, A, "");
+    // the simulated muon pairs, pion pairs and K0S pairs (dummy generator), strict cuts
     Samples B;
     B.push_back(std::make_pair("mc_4", "Pythia8 #mu^{+}#mu^{-}, 34.6 GeV"));
     B.push_back(std::make_pair("mc_5", "e^{+}e^{-} #rightarrow #pi^{+}#pi^{-}, 34.6 GeV"));

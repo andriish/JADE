@@ -271,13 +271,51 @@ $(W)/.mc6_mcjade: $(W)/.mc6_cprod
 $(W)/.mc6_superv: $(W)/.mc6_mcjade
 	$(call RUN,$(SUP),superv6.card,$(BIN)/superv) && touch $@
 
+# --- real data, hadronic events: the files JAD025/file004 and file006 of the tapes (a selection of multihadron events, 1986,
+# Ecm 35.0 GeV, 5353 + 6034 events, not in the repository: copy them to test/jadetapes/JAD025 from the archive, e.g.
+# https://opendata.cern.ch/eos/opendata/jade/datasets/jadetapes/JAD025/file004). The two files are concatenated (the records of
+# FPACK follow each other) and go through fptobos and superv in the directory $(W)/had with the cards of the data chain
+# (no readable bank output, no histograms); the intermediate files are removed.
+HADTAPES ?= $(wildcard $(TESTDIR)/jadetapes/JAD025/file004 $(TESTDIR)/jadetapes/JAD025/file006)
+$(W)/.had_superv: $(W)/.setup
+	mkdir -p $(W)/had/jadetapes/JAD073
+	for f in aupdat1.b bupdat0.b bupdat1.b; do cp $(W)/$$f $(W)/had/; done
+	cat $(HADTAPES) > $(W)/had/jadetapes/JAD073/file006
+	rm -f $(W)/had/file006.bos
+	cd $(W)/had && env $(NAT) sh -c "$(BIN)/fptobos < $(TESTDIR)/cards/fptobos1.card" > fptobos.log 2>&1
+	sed -e 's/^BANKS   ON/BANKS   OFF/' -e 's/^HISTO   ON/HISTO   OFF/' $(TESTDIR)/cards/supervfile006.card > $(W)/had/superv.card
+	cd $(W)/had && env $(SUP) sh -c "$(BIN)/superv < superv.card" > superv.log 2>&1
+	rm -f $(W)/had/file006.bos $(W)/had/jadetapes/JAD073/file006
+	touch $@
+HADDEP  := $(if $(HADTAPES),$(W)/.had_superv)
+HADK0S  := $(if $(HADTAPES),"data_2 had/supervfile006 $(TESTDIR)/cards/k0sstrict.card")
+
+# --- Monte Carlo 7: Pythia8 at 35.0 GeV with the QCD parton shower, 10000 events, for the comparison with the hadronic events of the
+# tapes (the cards of Monte Carlo 1 changed with sed; no readable bank output, no histograms)
+$(W)/.mc7_superv: $(W)/.setup
+	sed -e 's/^Main:numberOfEvents.*/Main:numberOfEvents = 10000/' -e 's/^Beams:eCM.*/Beams:eCM =  35.0/' \
+	    -e 's/^TimeShower:QCDshower.*/TimeShower:QCDshower = on/' $(TESTDIR)/cards/testPythia1.input > $(W)/testPythia7.input
+	sed -e 's/1\.cprod/7.cprod/' -e 's/mcjade1\./mcjade7./g' -e 's/^BANKS   ON/BANKS   OFF/' -e 's/^HISTO   ON/HISTO   OFF/' \
+	    $(TESTDIR)/cards/mcjade1.card > $(W)/mcjade7.card
+	sed -e 's/mcjade1\./mcjade7./' -e 's/superv1\./superv7./g' -e 's/^BANKS   ON/BANKS   OFF/' -e 's/^HISTO   ON/HISTO   OFF/' \
+	    $(TESTDIR)/cards/superv1.card > $(W)/superv7.card
+	cd $(W) && $(BLD)/pythia8_JADE testPythia7.input testPythia7.output > pythia7.log 2>&1
+	cd $(W) && env LD_LIBRARY_PATH=$(ROOTLIB):$$LD_LIBRARY_PATH $(BIN)/convert_hepmc_to_jade -i hepmc3 -o jade testPythia7.output testConvert7.cprod -e Mode=0 > convert7.log 2>&1
+	rm -f $(W)/mcjade7.bos $(W)/superv7.bos
+	cd $(W) && env $(NAT) sh -c "$(BIN)/mcjade < mcjade7.card" > mcjade7.log 2>&1
+	cd $(W) && env $(SUP) sh -c "$(BIN)/superv < superv7.card" > superv7.log 2>&1
+	rm -f $(W)/testPythia7.output $(W)/testConvert7.cprod $(W)/mcjade7.bos
+	touch $@
+
 # --- K0S -> pi+ pi- analysis (test/src/k0s.f) of the BOS files of superv
+# The note uses the cuts of k0sstrict.card for all the samples (the tests use k0s.card). The events K0S K0S of the dummy
+# generator have four tracks: they are analysed with NTMIN 2 (k0sstrict_ntmin2.card).
 # (k0s stops with an error if no pair is combined, e.g. for the pion pairs, which is no failure here)
-# The events K0S K0S of the dummy generator have four tracks: they are analysed with the card k0s.card and NTMIN 2 (k0s_ntmin2.card).
-$(W)/.k0s: $(W)/.data_superv $(W)/.mc1_superv $(W)/.mc3_superv $(W)/.mc4_superv $(W)/.mc5_superv $(W)/.mc6_superv
-	sed 's/^NTMIN .*/NTMIN 2/' $(TESTDIR)/cards/k0s.card > $(W)/k0s_ntmin2.card
-	cd $(W) && for s in "data_1 supervfile006 $(TESTDIR)/cards/k0s.card" "mc_1 superv1 $(TESTDIR)/cards/k0s.card" "mc_3 superv3 $(TESTDIR)/cards/k0s.card" \
-	  "mc_4 superv4 $(TESTDIR)/cards/k0s.card" "mc_5 superv5 $(TESTDIR)/cards/k0s.card" "mc_6 superv6 $(W)/k0s_ntmin2.card"; do set -- $$s; \
+K0SS := $(TESTDIR)/cards/k0sstrict.card
+$(W)/.k0s: $(W)/.data_superv $(W)/.mc4_superv $(W)/.mc5_superv $(W)/.mc6_superv $(W)/.mc7_superv $(HADDEP)
+	sed 's/^NTMIN .*/NTMIN 2/' $(K0SS) > $(W)/k0sstrict_ntmin2.card
+	cd $(W) && for s in "data_1 supervfile006 $(K0SS)" "mc_4 superv4 $(K0SS)" "mc_5 superv5 $(K0SS)" \
+	  "mc_6 superv6 $(W)/k0sstrict_ntmin2.card" "mc_7 superv7 $(K0SS)" $(HADK0S); do set -- $$s; \
 	  env $(K0SE) $(BLD)/k0s $(W)/$$2.bos $(W)/k0s_$$1.txt $(W)/k0s_$$1_dist.txt $$3 > k0s_$$1.log 2>&1 || true; done && touch $@
 
 # --- event display (jadez, needs a virtual X display): the scripts of the tests make the pictures
