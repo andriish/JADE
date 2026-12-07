@@ -7,6 +7,8 @@
 # added by .github/homebrew/install.sh). To update: change the commit, the date in the version
 # and the sha256 of the archive.
 class Jade < Formula
+  include Language::Python::Shebang
+
   desc "Software of the JADE experiment at PETRA (DESY)"
   homepage "https://github.com/andriish/JADE"
   url "https://github.com/andriish/JADE/archive/87d2752eb90421ea9a9f2aebb35671c7086bbb0d.tar.gz"
