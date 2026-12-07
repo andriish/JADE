@@ -88,6 +88,22 @@ jade_fortran_test(EVENTSHAPES_ANALYSIS "GFORTRAN_CONVERT_UNIT=native\;big_endian
 # The scripts <build>/process_file.sh (the chain for one tape, in a directory of its own) and <build>/run_all.sh (the chain
 # for a list of tapes, many at a time) are made from the templates: they get the installation, the program eventshapes and
 # the environment of the Fortran runtime for the byte order of the files (the same as for the tests above, as strings).
+# jade_fortran_env(<variable> <GNU environment> <Intel environment> <NAG environment>): the same selection as
+# jade_fortran_test of JADEConfig.cmake, but the result is a plain string, for the scripts below: <variable> is set to
+# NAME=VALUE of the Fortran compiler of the project, used as "env ${variable} program".
+function(jade_fortran_env var gnuenv intelenv nagenv)
+  set(_jade_env "")
+  if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
+    set(_jade_env "${gnuenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
+    set(_jade_env "${intelenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
+    set(_jade_env "${nagenv}")
+  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "PGI|NVHPC")
+    string(REPLACE "GFORTRAN_CONVERT_UNIT" "FORT_CONVERT_UNIT" _jade_env "${gnuenv}")
+  endif()
+  set(${var} "${_jade_env}" PARENT_SCOPE)
+endfunction()
 jade_fortran_env(ENV_FPTOBOS "GFORTRAN_CONVERT_UNIT=native" "F_UFMTENDIAN=" " ")
 jade_fortran_env(ENV_SUPERV "GFORTRAN_CONVERT_UNIT=big_endian;native:2" "F_UFMTENDIAN=big:1,3-100" " ")
 jade_fortran_env(ENV_ANALYSIS "GFORTRAN_CONVERT_UNIT=native;big_endian:2" "F_UFMTENDIAN=big:2" "FORT_CONVERT2=big_ieee")

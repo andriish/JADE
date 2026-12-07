@@ -24,7 +24,7 @@
 # Macros and functions: jade_use_toolchain() (before project(): compilers, environment), jade_use_flags() (after
 # project(): compiler and linker flags of the build), jade_link_group(<target> <libraries>...) (static libraries that
 # refer to each other), jade_fortran_test(<test> <GNU env> <Intel env> <NAG env>) (environment of a test per Fortran
-# compiler), jade_fortran_env(<variable> ...) (the same as a string for shell scripts). After project(): the targets CERNLIB::packlib/kernlib/mathlib, LAPACK::LAPACK, BLAS::BLAS (found as
+# compiler). After project(): the targets CERNLIB::packlib/kernlib/mathlib, LAPACK::LAPACK, BLAS::BLAS (found as
 # dependencies) and the lists JADE_CORE_TARGETS and JADE_CERNLIB_TARGETS.
 # With JADE_NO_TARGETS set only the variables and the macro are defined (usable before project()).
 
@@ -144,23 +144,6 @@ macro( jade_fortran_test testname gnuenv  intelenv nagenv)
      set_property( TEST ${testname} PROPERTY ENVIRONMENT "${nvenv}")
   endif()
 endmacro( jade_fortran_test )
-
-# jade_fortran_env(<variable> <GNU environment> <Intel environment> <NAG environment>): the same selection as
-# jade_fortran_test, but the result is a plain string, for a shell script: <variable> is set to NAME=VALUE (several
-# separated by blanks) of the Fortran compiler of the project, e.g. to be used as "env ${variable} program".
-function(jade_fortran_env var gnuenv intelenv nagenv)
-  set(_jade_env "")
-  if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
-    set(_jade_env "${gnuenv}")
-  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
-    set(_jade_env "${intelenv}")
-  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
-    set(_jade_env "${nagenv}")
-  elseif(CMAKE_Fortran_COMPILER_ID MATCHES "PGI|NVHPC")
-    string(REPLACE "GFORTRAN_CONVERT_UNIT" "FORT_CONVERT_UNIT" _jade_env "${gnuenv}")
-  endif()
-  set(${var} "${_jade_env}" PARENT_SCOPE)
-endfunction()
 
 # jade_use_toolchain(): call it before project(): the compilers of the installation (unless given), the environment of
 # the toolchain (setvars.sh of oneAPI, PATH of the vendor compilers, ...) for the configuration, and for the compilation
