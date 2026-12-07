@@ -1,10 +1,20 @@
 This directory contains a test suite for the JADE software. It is also the set of examples for the analysis of the JADE data
 (ntuple based): the cards in ``cards``, the programs in ``src`` and the scripts show how to process real data and simulated events.
-There are 49 tests; they depend on each other and have to be run as a chain (``sh jadetest.sh``):
+There are 80 tests (with Pythia8 and a Python 3 interpreter); they depend on each other and have to be run as a chain (``sh jadetest.sh``):
  - ``CALIB_NAMES_aupdat1``, ``_bupdat0``, ``_bupdat1`` check that the names of the records of the calibration files are recognised by ``KLREAD`` (``src/calcheck.f``).
  - ``FPTOBOS_DATA_1_CLEANUP`` cleans up any remnants of the tests; ``FPTOBOS_DATA_1`` converts the JADE sample data into BOS format.
  - ``SUPERV_DATA_1``, ``ZE4V_DATA_1``, ``JZREAD_DATA_1``, ``JTJOB_DATA_1`` reconstruct the sample data, format the events and write HBOOK ntuples;
    ``H2ROOT_DATA_1`` converts the ntuple to ROOT, and ``ROOT_ANALYSIS_DATA_1``, ``_2`` analyse it (``src/ROOT_analysis_1.cc``, ``src/ROOT_analysis_2.cc``, the second with FastJet).
+ - ``BOSINFO_DATA_1`` prints the runs, the numbers of events and the energy of the BOS file (``src/bosinfo.f``); ``JADEDATAINFO_DATA_1`` does the same directly for the FPACK sample file
+   with ``jadedatainfo`` (``datacatalog/jadedatainfo.f``, installed), and ``INFO_COMPARE_DATA_1`` (``info_compare.sh``) checks that both tables are equal.
+ - Raw data (``jadetapes/JAD152/file006_slice``: 6 records, 30 RAW events without ``PATR``, 7 of them also in the REDUC1 sample file): ``JADEDATAINFO_RAW_1`` checks that ``jadedatainfo`` finds the
+   processing stage RAW; ``RAW_REDUC1_COMPARE_1`` (``raw_compare.sh``) checks that the common events have the same banks in both files (except ``JETC``, whose number 1 on the REDUC1 tape is the raw one);
+   ``FPTOBOS_RAW_1_CLEANUP``, ``FPTOBOS_RAW_1`` and ``SUPERV_RAW_1`` convert and reconstruct the raw events (``superv`` redoes the pattern recognition for events without ``PATR``); ``PATR_REDONE_RAW_1``
+   (``check_patr_redone.py``) compares the numbers of tracks of the redone ``PATR`` with the REDUC1 tape (they agree after the correction of ``PATROL``; the test allows a factor 1.5).
+ - ``SUPERV_REPATR_1`` and ``PATR_1984_DATA_1``: ``superv`` redoes the pattern recognition of the reduced sample file (cards ``REPATR ON`` and ``CALDATE 17 10 1984``, the calibration as of the date of the original
+   reduction, ``cards/supervrepatr.card``), and ``check_patr_1984.py`` compares the hits of each track with the ``PATR`` of the tape, using the track labels dumped by ``src/jhtldump.f`` (at least 88% of the events and 95% of the tracks identical).
+ - ``ZE4VDATAINFO_ZE4V_1`` and ``JADEDATAINFO_ZE4V_1``: a file of events in the compressed ZE4V format (``jadetapes/JAD174/file006_slice``, 149 events in 64 runs, no ``HEAD`` bank): ``ze4vdatainfo`` reads the runs,
+   the events and the beam energy, and ``jadedatainfo`` must fail on it (``WILL_FAIL``); ``manage_jade_data`` therefore tries ``ze4vdatainfo`` for a file without a run.
  - ``TAKLUMI_LUMITABLE_1`` runs ``taklumi`` with the installed ``lumi.dat`` and prints the table of the luminosity per range of the centre-of-mass energy.
  - ``PYTHIA8_PRODUCE_HEPMC3_MC_1`` produces events in HepMC format with Pythia8 (``src/pythia8_JADE.cc``).
  - ``HEPMC3_TO_CPROD_MC_1`` converts them into the CPROD format accepted by the JADE software.
@@ -20,7 +30,7 @@ There are 49 tests; they depend on each other and have to be run as a chain (``s
 
   The directory ``cards`` contains all the steering cards for the used programs.
   The directory  ``src`` contains the source files of the Pythia8 main program, of the ROOT analyses and of the calibration check.
-  The directory  ``jadetapes`` contains a small data file used for the tests.
+  The directory  ``jadetapes`` contains the small data files used for the tests: the sample file ``JAD073/file006`` (REDUC1/REDUC2), ``JAD152/file006_slice`` (RAW) and ``JAD174/file006_slice`` (ZE4V).
 
 The event display (`jadez`) is tested by three tests that need a virtual X display
 (``xvfb-run`` or ``JADEZ_TEST_DISPLAY``; skipped otherwise). They are described in

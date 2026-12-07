@@ -3,6 +3,12 @@ C   26/06/87 712141919  MEMBER NAME  ADPATR   (S)           FORTRAN77
 C-----------------------------------------------------------
 C   VERSION OF 26/06/87     LAST MOD 08/12/87   E ELSEN
 C   ADJUST RUN DEPENDENT PATREC LIMITS
+C   2026: WITH THE SUPERV CONTROL CARD CALDATE (COMMON /CKLDAT/,
+C   DAY, MONTH, YEAR) BEFORE 26.6.1987, THE DATE OF THIS VERSION,
+C   THE LIMITS OF RUNS BELOW 24200 ARE USED FOR ALL RUNS: THE
+C   EARLIER INPATR (INPATR8) SET THEM WITHOUT A RUN DEPENDENCE.
+C   REPRODUCES THE PATTERN RECOGNITION OF THE 1986 REDUCTION
+C   (TAPE TRACKS OF DECEMBER 1986).
 C-----------------------------------------------------------
       IMPLICIT INTEGER*2 (H)
 #include "cpatlm.for"
@@ -10,12 +16,16 @@ C-----------------------------------------------------------
       INTEGER IW(1)
       EQUIVALENCE (IW(1),HW(1))
       INTEGER IPHEAD / 0 /
+      COMMON /CKLDAT/ ICALDT(3)
+      LOGICAL LOLD
 C
       IF( IPHEAD .LE. 0 ) IPHEAD = IBLN('HEAD')
       NPHEAD = IW(IPHEAD)
 C
-      IF( NRUN .GE. 24200 .OR.
-     *  ( NRUN .LT. 100 .AND. HW(NPHEAD*2+8) .GT. 1985 ) ) THEN
+      LOLD = ICALDT(3).GT.0 .AND.
+     *  ICALDT(3)*10000+ICALDT(2)*100+ICALDT(1) .LT. 19870626
+      IF( .NOT.LOLD .AND. ( NRUN .GE. 24200 .OR.
+     *  ( NRUN .LT. 100 .AND. HW(NPHEAD*2+8) .GT. 1985 ) ) ) THEN
         FLINLM(2) = 1.0
         GFP(3) = 2.0
         ZFITLM(1) = 70.
