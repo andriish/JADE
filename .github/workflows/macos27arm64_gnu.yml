@@ -23,9 +23,9 @@ jobs:
     - name: Homebrew cache key
       id: brewkey
       # The whole prefix is cached, so the key has to change with the runner image (macOS and Homebrew
-      # version) and with the recipes of this repository.
+      # version) and with the workflow.
       run: |
-        echo "key=brew-$(sw_vers -productVersion)-$(brew --version | head -1 | tr ' ' '-')-${{ hashFiles('.github/homebrew/Formula/*.rb', '.github/workflows/macos27arm64_gnu.yml') }}" >> "$GITHUB_OUTPUT"
+        echo "key=brew-$(sw_vers -productVersion)-$(brew --version | head -1 | tr ' ' '-')-${{ hashFiles('.github/workflows/macos27arm64_gnu.yml') }}" >> "$GITHUB_OUTPUT"
     - name: Restore the Homebrew prefix
       id: brewcache
       uses: actions/cache/restore@v4
@@ -57,8 +57,10 @@ jobs:
         fi
         echo "JADEZ_TEST_DISPLAY=:99" >> "$GITHUB_ENV"
     - name: Install cernlib and hepmc3 from the JADE tap
-      # bottles from ghcr.io, see .github/homebrew/
-      run: bash .github/homebrew/install.sh cernlib hepmc3
+      # bottles from ghcr.io, see https://github.com/andriish/homebrew-jade
+      run: |
+        brew tap andriish/jade
+        brew install andriish/jade/cernlib andriish/jade/hepmc3
     - name: Save the Homebrew prefix
       # saved right after the installs, so a later failure of the build or the tests does not lose it
       if: steps.brewcache.outputs.cache-hit != 'true'

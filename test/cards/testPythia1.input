@@ -25,7 +25,3 @@ TimeShower:QCDshower = off
 23:onMode = off
 23:onIfAny = 1,2,3,4,5
 
-# Let the tau decay (the decays were very slow in Pythia 8.185, not any more)
-15:mayDecay  = on
--15:mayDecay = on
-

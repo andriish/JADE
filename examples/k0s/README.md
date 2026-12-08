@@ -18,6 +18,9 @@ files of the installation. The environment of the Fortran runtime (byte order of
 The data are not part of the example. `JADE_EXAMPLE_DATA` is the directory with the FPACK tapes and `JADE_EXAMPLE_TAPE`
 (default `JAD073/file006`) the tape in it. Without `JADE_EXAMPLE_DATA` the small sample tape of the installed test project
 (`<prefix>/share/JADE/test/jadetapes`) is used.
+`fptobos` reads the name of the tape in 52 characters (a longer name is cut and the program does not report it), so
+the tape is linked into the working directory as `tape`, and the card of `fptobos` names that link. Every step needs the
+file of the previous one (`REQUIRED_FILES` of the tests): a step that did not produce its file shows as a failed test.
 
 ## Running
 
