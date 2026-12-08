@@ -88,7 +88,7 @@ This is a repository with software of JADE experiment.
 
  For macOS on Apple Silicon there is a Homebrew tap, [andriish/homebrew-jade](https://github.com/andriish/homebrew-jade), with the
  formulae ``cernlib``, ``hepmc3`` and ``jade`` (the JADE software) and bottles (pre-built packages) on GitHub Packages
- (``ghcr.io/andriish/homebrew-jade/...``, built by the workflow of the tap). Requirements: [Homebrew](https://brew.sh) in its standard place ``/opt/homebrew``:
+ (``ghcr.io/andriish/jade/...``, built by the workflow of the tap). Requirements: [Homebrew](https://brew.sh) in its standard place ``/opt/homebrew``:
     ```
     brew tap andriish/jade
     brew install andriish/jade/jade
