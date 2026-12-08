@@ -4,6 +4,9 @@ This is a repository with software of JADE experiment.
 ## Contents
 
  - [General information](#general-information)
+ - [Installing pre-built packages](#installing-pre-built-packages)
+   - [Fedora and CentOS Stream: COPR repository](#fedora-and-centos-stream-copr-repository)
+   - [macOS: Homebrew tap andriish/jade](#macos-homebrew-tap-andriishjade)
  - [Compiling JADE software in official containers](#compiling-jade-software-in-official-containers)
  - [Building JADE software natively](#building-jade-software-natively)
    - [Supported platforms and toolchains](#supported-platforms-and-toolchains)
@@ -39,6 +42,65 @@ This is a repository with software of JADE experiment.
  configuration of the JADE software. The 64-bit builds pass all the tests as well.
  It is recommended to use one of these configurations, or to use the JADE software in an official container.
  See the available pre-built images for ``x86_64`` and ``aarch64`` here: ``https://github.com/andriish?tab=packages&repo_name=JADE``
+
+## Installing pre-built packages
+
+ The JADE software (a snapshot of the ``master`` branch) is also available as binary packages, for those who want
+ to use the programs without building them.
+
+### Fedora and CentOS Stream: COPR repository
+
+ The COPR repository ``averbyts/JADE`` (https://copr.fedorainfracloud.org/coprs/averbyts/JADE/) has the RPM packages
+ ``JADE`` and ``JADE-devel`` (built from ``JADE.spec`` of the ``JADE`` branch of https://github.com/andriish/HEPrpms)
+ and ``cernlib``, for Fedora 45 (``x86_64``, ``i686``, ``aarch64``, ``s390x``) and for CentOS Stream / EPEL 9 and 10 (``x86_64``).
+ The other dependencies (ROOT, HepMC3, Motif, ...) come from the distribution (on CentOS Stream from EPEL and CRB).
+
+ - Fedora 45:
+    ```
+    sudo dnf -y install dnf-plugins-core
+    sudo dnf -y copr enable averbyts/JADE
+    sudo dnf -y install JADE          # the programs and their data files
+    sudo dnf -y install JADE-devel    # optional: static libraries, CMake configuration, test suite and examples
+    ```
+ - CentOS Stream 9 and 10:
+    ```
+    sudo dnf -y install epel-release dnf-plugins-core
+    sudo dnf config-manager --set-enabled crb
+    sudo dnf -y copr enable averbyts/JADE
+    sudo dnf -y install JADE JADE-devel
+    ```
+
+ The packages install:
+ - the programs into ``/usr/bin``: ``superv``, ``mcjade``, ``jadez``, ``fptobos``, ``unpjad``,
+   ``convert_hepmc_to_jade``, ``ze4v``, ``jzread``, ``jtjob``, ``jade_h2root``, ``jadedatainfo``, ``manage_jade_data``, the generators, ...;
+ - the calibration files, the luminosity table and the other data files into ``/usr/share/JADESOFT``;
+ - with ``JADE-devel``: the static libraries in ``/usr/lib64`` (``/usr/lib`` on ``i686``), the CMake configuration
+   ``/usr/share/JADE/cmake/JADEConfig.cmake`` (``find_package(JADE)``) and the test suite and examples in ``/usr/share/JADE``.
+   The test suite runs on the installed software (the Monte Carlo tests need ``pythia8-devel``) with
+    ```
+    cmake -S /usr/share/JADE/test -B jadetest && cmake --build jadetest && (cd jadetest && ctest)
+    ```
+
+ The binary data files of JADE are big-endian: run the programs with the byte order settings
+ used by the test suite, e.g. ``GFORTRAN_CONVERT_UNIT='big_endian;native:2' superv < card``.
+
+### macOS: Homebrew tap andriish/jade
+
+ For macOS on Apple Silicon there is a Homebrew tap, [andriish/homebrew-jade](https://github.com/andriish/homebrew-jade), with the
+ formulae ``cernlib``, ``hepmc3`` and ``jade`` (the JADE software) and bottles (pre-built packages) on GitHub Packages
+ (``ghcr.io/andriish/homebrew-jade/...``, built by the workflow of the tap). Requirements: [Homebrew](https://brew.sh) in its standard place ``/opt/homebrew``:
+    ```
+    brew tap andriish/jade
+    brew install andriish/jade/jade
+    ```
+ This installs ``cernlib``, ``hepmc3`` and ``jade`` from the bottles, and the other dependencies (``gcc``, ``root``,
+ ``openmotif``, ``python@3.14``, ...) from homebrew-core. The bottles are built on the newest macOS of GitHub (macOS 27); on another
+ macOS version Homebrew builds the formulae from source (this takes hours).
+ After the installation the programs are on the ``PATH``, the data files are in ``$(brew --prefix jade)/share/JADESOFT``,
+ the test suite and the examples in ``$(brew --prefix jade)/share/JADE``, and other CMake projects find the software with
+ ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``. The event display ``jadez`` needs an X server: ``brew install --cask xquartz``.
+ Update: ``brew update && brew upgrade andriish/jade/jade``; remove: ``brew uninstall jade hepmc3 cernlib``.
+ See the README of the tap for details and for the maintenance of the formulae.
 
 ## Compiling JADE software in official containers
 
@@ -164,17 +226,16 @@ This is a repository with software of JADE experiment.
     yum -y install  python3 sqlite     # manage_jade_data of the data catalogue (datacatalog/)
     ```
    - For MacOSX the XCode and homebrew should be installed. Most dependencies are in the homebrew default repository,
-     ``cernlib`` and ``hepmc3`` come from the recipes in this repository (``.github/homebrew/``, see its README):
+     ``cernlib`` and ``hepmc3`` come from the Homebrew tap ``andriish/jade`` (https://github.com/andriish/homebrew-jade):
     ```
     brew install coreutils gcc cmake gengetopt
     brew install --cask xquartz
     brew install openmotif
     brew install python sqlite     # manage_jade_data of the data catalogue (datacatalog/); the sqlite3 program is also part of macOS
-    bash .github/homebrew/install.sh      # cernlib and hepmc3, run in the root of this repository
+    brew tap andriish/jade
+    brew install andriish/jade/cernlib andriish/jade/hepmc3
     ```
-     The last command creates the local tap ``jade/hep``, uses the prebuilt bottles from ghcr.io for Apple Silicon
-     when they exist for the current recipe (otherwise Homebrew builds from source) and installs
-     ``jade/hep/cernlib`` and ``jade/hep/hepmc3``. Use ``--toolchain=GNU-N`` with the version of the installed
+     The last command uses the prebuilt bottles for Apple Silicon (otherwise Homebrew builds from source). Use ``--toolchain=GNU-N`` with the version of the installed
      ``gcc`` (e.g. ``sh jadeinstall.sh --toolchain=GNU-16``), the plain ``GNU`` toolchain does not set the compilers on macOS.
      Install ROOT, e.g. from ``https://root.cern/install/all_releases/``, and enable it.
      Motif (``openmotif``, not tested) is only needed for the event display ``jadez``.
