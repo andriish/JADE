@@ -487,8 +487,8 @@ Section~\ref{sec:deps}; the simplest way to get them is a container image (Secti
 \label{sec:porting}
 This section describes the process of porting the JADE software to modern systems, in the order of the main problems, and the corrections that the porting required.
 As of 2026 these systems are no longer sold; the hardware of that kind is found only on the second-hand market\footnote{for example on online auction sites}.
-An AIX machine of the original type~\cite{Wiki:AIX} still existed until about 2016 (the rows 2.1--3.2 of the table below); it was of
-some use for the porting, but not of much. Therefore the idea is to port the software to modern, widely available systems.
+An AIX machine of the original type~\cite{Wiki:AIX} still existed in 2016 (row 2.1 of the table below), but it could be used
+for the porting only to a very limited extent. Therefore the idea is to port the software to modern, widely available systems.
 The main problems with the porting software to the modern systems are
 \begin{itemize}
 \item  compiler-specific Fortran features
@@ -515,40 +515,43 @@ in pull requests and the tracking of the issues. The use of the continuous integ
 too: the test suite (Section~\ref{sec:tests}) runs automatically for every change on the supported platforms and container images, so that a break
 of the software with one of the compilers or platforms is seen at once. Finally, no native big-endian hardware was available for
 the tests of the endianness problems (Section~\ref{sec:endian}), so that big-endian machines were emulated with QEMU~\cite{Bellard:2005qemu}:
-PowerPC in 2016 (the rows 3.3 and 3.4 of Table~\ref{tab:status}) and IBM Z (s390x) in 2026 (row 4.7).
+PowerPC in 2016 (the rows 2.2 and 2.3 of Table~\ref{tab:status}) and IBM Z (s390x) in 2026 (row 3.7).
 
-The platforms that were considered are listed in Table~\ref{tab:status} (the rows are numbered by the group and by the number in it; the group 4 was added in 2026).
+The platforms that were considered are listed in Table~\ref{tab:status} (the rows are numbered by the group and by the number in it; the group 3 was added in 2026).
 \begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{|c|l|l|l|l|r|}\hline
 Row & Hardware, architecture & OS & Fortran compiler & CERNLIB & Tests \\\hline\hline
 \multicolumn{6}{|l|}{\textit{1. Original platforms, 1979--1989}} \\\hline
-1.1 & IBM/370, NORD, 32 BE & ? & IBM Fortran 77 & DESYLIB & none \\\hline
-\multicolumn{6}{|l|}{\textit{2. Revival, 2003}} \\\hline
-2.1 & RS6000, ppc 32 BE & AIX 4.3 & IBM xlf 7.1 & 2002 & none \\
-2.2 & RS6000, ppc 32 BE & AIX 4.3 & GNU g77 0.5 & 2002 & none \\\hline
-\multicolumn{6}{|l|}{\textit{3. Porting, 2016}} \\\hline
-3.1 & RS6000, ppc 32 BE & AIX 4.3 & IBM xlf 7.1 & 2002 & n/a \\
-3.2 & RS6000, ppc 32 BE & AIX 4.3 & GNU g77 0.5 & 2002 & n/a \\
-3.3 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & IBM xlf 15.1 (trial) & 2006, 32 & 3/10 \\
-3.4 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 3/10 \\
-3.5 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 10/10 \\
-3.6 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 10/10 \\
-3.7 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 32 & 10/10 \\
-3.8 & PC, x86\_64 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 64 & 10/10 \\\hline
-\multicolumn{6}{|l|}{\textit{4. Revival of CERNLIB and new platforms, 2026}} \\\hline
-4.1 & PC, x86\_64 LE & Fedora 45 & GNU gfortran 16.2 & 2026, 64 & 80/80 \\
-4.2 & PC, x86\_64+i686 LE & Fedora 45 & GNU gfortran 16 & 2026, 32 & CI \\
-4.3 & PC, x86\_64 LE & Fedora 45 & Intel ifx 2026.2 & 2026, 64 & 49/49 \\
-4.4 & PC, x86\_64 LE & Fedora 45 & NVIDIA nvfortran 26.11 & 2026, 64 & 49/49 \\
-4.5 & PC/ARM, x86\_64, aarch64 LE & Fedora, CentOS & GNU gfortran & 2026, 64 & CI \\
-4.6 & Apple M1, arm64 LE & macOS 27 & GNU gfortran 16.2 & 2026, 64 & CI \\
-4.7 & IBM Z/QEMU, s390x BE & Fedora 45 & GNU gfortran 16 & 2026, 64 & CI \\\hline
+1.1 & IBM/370, NORD, 32 BE & n/a & IBM Fortran 77 & DESYLIB & n/a \\\hline
+\multicolumn{6}{|l|}{\textit{2. Porting, 2016--2020}} \\\hline
+2.1 & RS6000, ppc 32 BE & AIX 4.3 & IBM xlf 7.1 & 2002 & n/a \\
+2.2 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & IBM xlf 15.1 (trial) & 2006, 32 & some \\
+2.3 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & some \\
+2.4 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & all \\
+2.5 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 32 & all \\
+2.6 & PC, x86\_64 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 64 & all \\
+2.7 & PC, x86\_64 LE & Linux & Intel ifort & n/a & n/a \\
+2.8 & PC, x86\_64 LE & Linux & PGI pgfortran & n/a & n/a \\
+2.9 & PC, x86\_64 LE & Linux & Sun/Oracle Studio & n/a & n/a \\
+2.10 & PC, x86\_64 LE & Linux & NAG Fortran & n/a & n/a \\
+2.11 & POWER, ppc64le LE & Linux & IBM XL Fortran & n/a & n/a \\\hline
+\multicolumn{6}{|l|}{\textit{3. Revival of CERNLIB and new platforms, 2026}} \\\hline
+3.1 & PC, x86\_64 LE & Fedora 45 & GNU gfortran 16.2 & 2026, 64 & all \\
+3.2 & PC, x86\_64+i686 LE & Fedora 45 & GNU gfortran 16 & 2026, 32 & all \\
+3.3 & PC, x86\_64 LE & Fedora 45 & Intel ifx 2026.2 & 2026, 64 & all \\
+3.4 & PC, x86\_64 LE & Fedora 45 & NVIDIA nvfortran 26.11 & 2026, 64 & all \\
+3.5 & PC/ARM, x86\_64, aarch64 LE & Fedora, CentOS & GNU gfortran & 2026, 64 & all \\
+3.6 & Apple M1, arm64 LE & macOS 27 & GNU gfortran 16.2 & 2026, 64 & all \\
+3.7 & IBM Z/QEMU, s390x BE & Fedora 45 & GNU gfortran 16 & 2026, 64 & all \\\hline
 \end{tabular}
 \caption{Platforms of the JADE software: IBM/370~\protect\cite{Wiki:IBM370}, NORD~\protect\cite{Wiki:Nord}, RS6000~\protect\cite{Wiki:RS6000} with AIX~\protect\cite{Wiki:AIX},
 pSeries~\protect\cite{Wiki:pSeries} emulated with QEMU 2.7~\protect\cite{Bellard:2005qemu}, CentOS~\protect\cite{Wiki:CentOS}, Fedora~\protect\cite{Wiki:Fedora}, macOS~\protect\cite{Wiki:macOS}. BE and LE are big- and
-little-endian, 32 and 64 the word size; CentOS is CentOS Stream 9 and 10 in row 4.5. ``Tests'' gives the passed and the total tests of the test suite in the configurations that were run for this note (10 tests in 2016; in 2026 the suite grew from 49 tests,
-rows 4.3 and 4.4, to 80, row 4.1); ``CI'' means that the platform is built and tested by the continuous integration. The graphics is HIGZ (with XQuartz on macOS), except for picocernlib (``pico'', rows 3.7 and 3.8), a small set of CERNLIB
-routines with ROOT for the graphics (Section~\ref{sec:picocernlib}). The build system was \texttt{make} with \texttt{ksh} scripts in 2003 (rows 2.1 and 2.2; the rows 3.1 and 3.2 are the same platforms with CMake),
+little-endian, 32 and 64 the word size; CentOS is CentOS Stream 9 and 10 in row 3.5. ``Tests'' says whether all or only some tests of the test suite
+of the time passed; n/a means that it is not known (or, for the original platforms and the AIX machine, that there was no such test suite).
+The AIX machine (row 2.1), the platform of the sources of 2003, was used only to a very limited extent in 2016. The rows 2.7--2.11 are the compilers
+for which the build was adapted between 2016 and 2020 (the versions and systems used were not recorded). The rows of group 3 are built and tested by the maintainer
+and, except for the Intel and NVIDIA compilers, by the continuous integration. The graphics is HIGZ (with XQuartz on macOS), except for picocernlib (``pico'', rows 2.5 and 2.6), a small set of CERNLIB
+routines with ROOT for the graphics (Section~\ref{sec:picocernlib}). The build system was \texttt{make} with \texttt{ksh} scripts on AIX,
 \texttt{make} with CMake 2.8 or shell scripts in 2016, and CMake 4 in 2026. In 2026 CERNLIB is the revived library, built with \texttt{gfortran}, also for the Intel and NVIDIA compilers.}
 \label{tab:status}
 \end{table}
@@ -557,20 +560,20 @@ routines with ROOT for the graphics (Section~\ref{sec:picocernlib}). The build s
 In 2016 everything had to be tested in the 32-bit mode because of CERNLIB, and an attempt to replace CERNLIB with ROOT (\texttt{picocernlib},
 Section~\ref{sec:picocernlib}) was made; in the end the revived CERNLIB (Section~\ref{sec:cernlib}) solved the problem.
 
-The situation in 2026 (Table~\ref{tab:status}, group 4) is:
+The situation in 2026 (Table~\ref{tab:status}, group 3) is:
 \begin{itemize}
 \item The whole processing chain, from the conversion of the raw data and the generation and the conversion of the
 Monte Carlo events to the simulation, the reconstruction, the analysis and the event display, runs in the 64-bit
-mode on little-endian machines, with the GNU, Intel and NVIDIA compilers; all tests pass on rows 4.1, 4.3 and 4.4.
-The 32-bit mode with the revived CERNLIB (row 4.2) remains the best tested configuration of CERNLIB.
-\item Rows 4.2, 4.5 and 4.6 (the 32-bit build, aarch64 together with CentOS Stream, and macOS on Apple silicon) are built and tested by
+mode on little-endian machines, with the GNU, Intel and NVIDIA compilers; all tests pass on rows 3.1, 3.3 and 3.4.
+The 32-bit mode with the revived CERNLIB (row 3.2) remains the best tested configuration of CERNLIB.
+\item Rows 3.2, 3.5 and 3.6 (the 32-bit build, aarch64 together with CentOS Stream, and macOS on Apple silicon) are built and tested by
 the continuous integration; macOS needs a workaround for a bug of the Apple linker (Section~\ref{sec:bugs}).
-\item The old big-endian systems (rows 1.1--3.4) were not tried again after 2016. A big-endian machine of today, IBM Z (s390x) with Fedora 45, emulated with QEMU, is
-built and tested by the continuous integration on request (row 4.7); there the calibration files for big-endian machines are installed (Section~\ref{sec:calfiles}),
+\item The old big-endian systems (rows 1.1--2.3) were not tried again after 2016. A big-endian machine of today, IBM Z (s390x) with Fedora 45, emulated with QEMU, is
+built and tested by the continuous integration on request (row 3.7); there the calibration files for big-endian machines are installed (Section~\ref{sec:calfiles}),
 and CERNLIB had to be patched for the big-endian machines (the CERNLIB packages built for the JADE software have this patch). With these the whole
 chain runs and the tests pass, and the results agree with those of the little-endian machines (Section~\ref{sec:endian}).
 \item The Monte Carlo generation, with Pythia8 or any other generator that writes HepMC3 files, and the
-conversion to the JADE Monte Carlo format (Section~\ref{sec:convert}) can be done on any platform of the group 4,
+conversion to the JADE Monte Carlo format (Section~\ref{sec:convert}) can be done on any platform of the group 3,
 as HepMC3 and Pythia8 are available for them and need a C++ compiler with C++14 support, not the old
 \texttt{gcc} 4 of 2016. The JADE Monte Carlo files can be converted between the big- and little-endian formats
 on any platform.
@@ -623,7 +626,7 @@ are used today are little-endian. The difference matters for the JADE software i
 (raw data, BOS banks, calibration constants, ZE4V and CPROD records) were written by big-endian machines, so a little-endian program has to swap
 the bytes of every word that it reads and writes. Second, the \emph{code}: the programs keep different kinds of data in the same words (four characters of a bank name in an integer,
 pairs of half-words, bytes packed into words, integers and reals that overlay each other), and these words have a different content in memory on the two kinds of machines.
-The first problem is solved by the Fortran runtime, the second one needs changes of the data or of the code. The big-endian machines emulated with QEMU, ppc64 in 2016 and s390x in 2026 (the rows 3.3, 3.4 and 4.7 of
+The first problem is solved by the Fortran runtime, the second one needs changes of the data or of the code. The big-endian machines emulated with QEMU, ppc64 in 2016 and s390x in 2026 (the rows 2.2, 2.3 and 3.7 of
 Table~\ref{tab:status}), were used to test the endianness problems: a program that works on them but not on
 a little-endian machine has a problem of the second kind.
 
@@ -681,7 +684,7 @@ replaced \texttt{ifort} (removed from oneAPI in 2025), available free of charge.
 \item[NVIDIA Fortran, \texttt{nvfortran}] (HPC SDK 26.11)~\cite{NVIDIA:HPCSDK}, the successor of the PGI
 compilers~\cite{Wiki:PGI}, available free of charge.
 \end{description}
-Three other compilers were used only briefly, and \texttt{g77} played a role earlier:
+The predecessors of the last two, \texttt{ifort} and the PGI compiler \texttt{pgfortran}, were used between 2016 and 2020 (Table~\ref{tab:status}). Three other compilers were used only briefly:
 \begin{itemize}
 \item \textbf{IBM XL Fortran} (\texttt{xlf})~\cite{Wiki:XLFortran}: the compiler of the original AIX platform (version 7.1) and a trial
 version 15.1 on PowerPC in 2016. It is a proprietary compiler, and the classic XL Fortran line is out of support (version 15.1 on AIX
@@ -1822,7 +1825,7 @@ comparison of the event numbers of all files.
 \item[Understood, not an issue of the port.] The cluster energies of the lead glass are about 4\,\% below those of the tape, because the tape was corrected with an earlier version of the
 energy correction \texttt{LGECOR}; the version of 21.12.1987 in the sources comes within 0.5\,\%, but the exact version of the original reduction was not found (Section~\ref{sec:validation}).
 \item[Not a software issue.] The dataset of the open data portal has no DOI yet (Section~\ref{sec:access}).
-\item[Obsolete, not planned.] The PowerPC platforms (rows 3.3 and 3.4 of Table~\ref{tab:status}) were not tested again after 2016, the big-endian tests are made on s390x (row 4.7);
+\item[Obsolete, not planned.] The PowerPC platforms (rows 2.2 and 2.3 of Table~\ref{tab:status}) were not tested again after 2016, the big-endian tests are made on s390x (row 3.7);
 the virtual machine of 2016 on the CERN Open Data Portal is not updated, the container images replace it (Section~\ref{sec:environment}).
 \end{description}
 
