@@ -406,8 +406,11 @@ is only needed to look into the database by hand.
 \end{description}
 The tools needed for the platform used are installed from the distribution packages (Fedora, CentOS
 Stream; CERNLIB from a COPR repository) or, on macOS, from Homebrew~\cite{Homebrew:web} (the recipes for CERNLIB and HepMC3
-are part of the repository). The container images and the continuous integration of the repository
-install the same packages. The PDG particle identification codes are handled by a single header file,
+are in the Homebrew tap of the project, \url{https://github.com/andriish/homebrew-jade}). The container images and the continuous integration of the repository
+install the same packages. The JADE software itself is also available as binary packages: RPM packages for Fedora 45 and CentOS
+Stream 9 and 10 (COPR repository \texttt{averbyts/JADE}, built from the \texttt{JADE.spec} of HEPrpms~\cite{Hahn:2022hrpms}) and, for macOS on
+Apple Silicon, the formula \texttt{jade} of the same tap with binary packages (bottles); they contain the programs and the data files and (in the RPM package \texttt{JADE-devel}) the libraries,
+the CMake configuration, the test suite and the examples, so that the test suite can be run on the installed software. The PDG particle identification codes are handled by a single header file,
 \texttt{AtlasPID.h}~\cite{Verbytskyi:AtlasPID}, included in \texttt{convert}; the HBOOK to ROOT converter \texttt{jade\_\allowbreak{}h2root} is our own
 fork of the sources of \texttt{h2root} of ROOT, with the correction of the 64-bit crash~\cite{ROOT:hbookfix}.
 
@@ -589,7 +592,8 @@ The builds of the JADE software for Fedora 45 (x86\_64, i686 and aarch64) and fo
 CERNLIB 2026.11 from there, including the static libraries (\texttt{cernlib-devel}, \texttt{cernlib-static},
 \texttt{cernlib-packlib-gfortran}); the container images used for the tests contain the same packages. On macOS the
 Homebrew recipe for CERNLIB (version 2026.11.01.1, based on the recipe of the \texttt{davidchall/\allowbreak{}homebrew-hep}
-tap) is part of the JADE repository, and the corresponding binary packages are built by the continuous integration.
+tap) is in the Homebrew tap of the project (\texttt{andriish/\allowbreak{}homebrew-jade}), whose continuous integration builds the
+corresponding binary packages (bottles).
 
 Remaining points of CERNLIB for the JADE software:
 \begin{itemize}

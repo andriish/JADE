@@ -95,7 +95,8 @@ This is a repository with software of JADE experiment.
     ```
  This installs ``cernlib``, ``hepmc3`` and ``jade`` from the bottles, and the other dependencies (``gcc``, ``root``,
  ``openmotif``, ``python@3.14``, ...) from homebrew-core. The bottles are built on the newest macOS of GitHub (macOS 27); on another
- macOS version Homebrew builds the formulae from source (this takes hours).
+ macOS version, or on an Intel Mac, Homebrew builds the formulae from source (on the GitHub machines cernlib takes about
+ 15 minutes, hepmc3 one minute and jade about 10 minutes, plus the installation of ``gcc`` and ``root`` if they are missing).
  After the installation the programs are on the ``PATH``, the data files are in ``$(brew --prefix jade)/share/JADESOFT``,
  the test suite and the examples in ``$(brew --prefix jade)/share/JADE``, and other CMake projects find the software with
  ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``. The event display ``jadez`` needs an X server: ``brew install --cask xquartz``.
