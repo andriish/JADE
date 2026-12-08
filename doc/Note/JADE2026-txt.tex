@@ -394,9 +394,12 @@ use a virtual X server (\texttt{Xvfb}~\cite{Xvfb:web}, or XQuartz~\cite{XQuartz:
 to convert the pictures.
 \item[Python 3]~\cite{Python:web}: the interpreter is needed by the build, which installs the script \texttt{manage\_\allowbreak{}jade\_\allowbreak{}data} of the
 catalogue of the tape files (Section~\ref{sec:catalogue}); the script reads and writes the database with the module \texttt{sqlite3}
-of the standard library of Python (SQLite~\cite{SQLite:web}; the command line program \texttt{sqlite3} is only needed to look into the database by hand).
+of the standard library of Python.
 Some tests use Python scripts to check their results: the comparison of the pattern recognition with the tape and, with the library Pillow~\cite{Pillow:web},
 the check of the pictures of the display tests.
+\item[SQLite]~\cite{SQLite:web}: the database of the catalogue of the tape files. The library is needed by the module \texttt{sqlite3} of Python
+(on most systems it is installed together with Python, e.g.\ the package \texttt{sqlite-libs} on Fedora); the command line program \texttt{sqlite3}
+is only needed to look into the database by hand.
 \item[gengetopt]~\cite{gengetopt:web}: generator of the command line parser of \texttt{convert}
 (optional, the generated files are included).
 \item[CMake]~\cite{CMake:web}: the build system, see Section~\ref{sec:build}.
@@ -481,7 +484,7 @@ Section~\ref{sec:deps}; the simplest way to get them is a container image (Secti
 \label{sec:porting}
 This section describes the process of porting the JADE software to modern systems, in the order of the main problems, and the corrections that the porting required.
 As of 2026 these systems are no longer sold; the hardware of that kind is found only on the second-hand market\footnote{for example on online auction sites}.
-An AIX machine of the original type~\cite{Wiki:AIX} still existed until about 2016 (the rows B--E of the table below); it was of
+An AIX machine of the original type~\cite{Wiki:AIX} still existed until about 2016 (the rows 2.1--3.2 of the table below); it was of
 some use for the porting, but not of much. Therefore the idea is to port the software to modern, widely available systems.
 The main problems with the porting software to the modern systems are
 \begin{itemize}
@@ -509,61 +512,62 @@ in pull requests and the tracking of the issues. The use of the continuous integ
 too: the test suite (Section~\ref{sec:tests}) runs automatically for every change on the supported platforms and container images, so that a break
 of the software with one of the compilers or platforms is seen at once. Finally, no native big-endian hardware was available for
 the tests of the endianness problems (Section~\ref{sec:endian}), so that big-endian machines were emulated with QEMU~\cite{Bellard:2005qemu}:
-PowerPC in 2016 (the rows F and G of Table~\ref{tab:status}) and IBM Z (s390x) in 2026 (row R).
+PowerPC in 2016 (the rows 3.3 and 3.4 of Table~\ref{tab:status}) and IBM Z (s390x) in 2026 (row 4.7).
 
-The following platforms were considered (the rows L--R were added in 2026):
-%\begin{table}[htbp]\tiny\centering
-\begin{sidewaystable}[htbp]\scriptsize\centering\setlength{\tabcolsep}{0.0em}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
-    & Origin/Now        & Hardware, num               &tests   &OS             & arch(bits)               & Fortran/FC                &Build system              &GUI      & CERNLIB/runtime  \\\hline\hline
-A   & 198x/Dead         &  IBM/370~\cite{Wiki:IBM370},Nord~\cite{Wiki:Nord}?              & ?      &?              &   ?(32be)                & 77?/xlf?                  &?                         &NORD? & DESYLIB/?     \\
-B   & 2003/Not tried    &  RS6000~\cite{Wiki:RS6000}, 1                  & ?      &AIX4.3~\cite{Wiki:AIX}         & ppc(32be)                & 77/xlf 7.1                &make 3.78 and ksh scripts &HIGZ  & 2002/?/32bit     \\
-C   &      Not tried    &  RS6000, 1                  & ?      &AIX4.3         & ppc(32be)                & 77/g77 0.5 (gcc2.95)      &make 3.78 and ksh scripts &HIGZ      & 2002/?/32bit     \\
-D   &      Not avail.   &  RS6000, 1                  & ?      &AIX4.3         & ppc(32be)                & 77/xlf 7.1                &make 3.78 and cmake?      &HIGZ      & 2002/?/32bit     \\
-E   &      Not avail.   &  RS6000, 1                  & ?      &AIX4.3         & ppc(32be)                & 77/g77 0.5 (gcc2.95)      &make 3.78 and cmake?      &HIGZ      & 2002/?/32bit     \\
-F   & 2016/Runs         &  pSeries~\cite{Wiki:pSeries}\@QEMU2.7~\cite{Bellard:2005qemu}, many   & 3/10   &CentOS7.2~\cite{Wiki:CentOS} & ppc64+ppc(64be+32be)     & 90/xlf 15.1 (trial)       &make 3.81 and cmake 2.8.11       &HIGZ      & 2006/gfortran/32bit     \\
-G   & 2016/Runs         &  pSeries~\cite{Wiki:pSeries}\@QEMU2.7~\cite{Bellard:2005qemu}, many   & 3/10   &CentOS7.2 & ppc64+ppc(64be+32be)     & 90/gfortran 4.8.5         &make 3.81 and cmake 2.8.11       &HIGZ      & 2006/gfortran/32bit     \\
-H   & 2016/Runs         &  PC, many                   &10/10   &CentOS7.2 & x8664+i686(64le+32le)   & 90/gfortran 4.8.5         &make 3.81 and sh scripts        &HIGZ      & 2006/gfortran/32bit     \\
-I   & 2016/Runs         &  PC, many                   &10/10   &CentOS7.2 & x8664+i686(64le+32le)   & 90/gfortran 4.8.5         &make 3.81 and cmake 2.8.11      &HIGZ      & 2006/gfortran/32bit     \\
-J   & 2016/Runs         &  PC, many                   &10/10   &CentOS7.2 & x8664+i686(64le+32le)   & 90/gfortran 4.8.5         &make 3.81 and cmake 2.8.11      &ROOT/32bit& picocernlib/gfortran/32bit     \\
-K   & 2016/Runs         &  PC, many                   &10/10   &CentOS7.2 & x8664(64le)             & 90/gfortran 4.8.5         &make 3.81 and cmake 2.8.11      &ROOT/64bit& picocernlib/gfortran/64bit\\\hline\hline
-L   & 2026/Runs         &  PC, many                   &80/80   &Fedora 45~\cite{Wiki:Fedora} & x8664(64le)             & 90/gfortran 16.2          &make 4.4, cmake 4.3, sh       &HIGZ(X11)      & revived 2026/gfortran/64bit     \\
-M   & 2026/Runs, CI     &  PC, many                   &CI      &Fedora 45 & x8664+i686(64le+32le)   & 90/gfortran 16            &make, cmake, sh       &HIGZ      & revived 2026/gfortran/32bit     \\
-N   & 2026/Runs         &  PC, many                   &49/49   &Fedora 45 & x8664(64le)             & 90/ifx 2026.2             &make 4.4, cmake 4.3, sh       &HIGZ      & revived 2026/gfortran/64bit     \\
-O   & 2026/Runs         &  PC, many                   &49/49   &Fedora 45 & x8664(64le)             & 90/nvfortran 26.11        &make 4.4, cmake 4.3, sh       &HIGZ      & revived 2026/gfortran/64bit     \\
-P   & 2026/CI           &  PC, ARM                    &CI      &Fedora 45, CentOS 9, 10 & x8664, aarch64(64le) & 90/gfortran (system)  &make, cmake, sh       &HIGZ      & revived 2026/gfortran/64bit     \\
-Q   & 2026/Runs, CI     &  Apple M1, many             &CI      &macOS 27~\cite{Wiki:macOS} & arm64(64le)         & 90/gfortran 16.2          &make, cmake 4, ld-prime       &HIGZ(XQuartz)  & revived 2026/gfortran/64bit     \\
-R   & 2026/CI           &  IBM Z\@QEMU, many           &CI      &Fedora 45 & s390x(64be)         & 90/gfortran 16            &make, cmake, sh       &HIGZ      & revived 2026/gfortran/64bit     \\
-\hline
-\end{tabular}}
-\caption{Status of different platforms. The column ``tests'' gives the passed/total tests of the test suite for the configurations that were run for this note: 10 tests in 2016; in 2026 the suite
-grew from 49 tests (rows N and O, run with the suite of that time) to 80 (row L); ``CI'' means that the platform is built and tested by the continuous integration (GitHub Actions) and not checked here.
-The rows A--K are the historical entries (2016); the ppc64 rows F and G were not repeated after 2016. The rows L--R are the 2026 situation: the compilers Intel \texttt{ifx} and NVIDIA \texttt{nvfortran}
-(rows N and O) use the CERNLIB built with \texttt{gfortran}; row R is a big-endian machine emulated with QEMU, run on request because of the slow emulation.
-Picocernlib is a small set of CERNLIB routines plus some ROOT backend for plotting (Section~\ref{sec:picocernlib}).}
+The platforms that were considered are listed in Table~\ref{tab:status} (the rows are numbered by the group and by the number in it; the group 4 was added in 2026).
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|l|l|l|l|r|}\hline
+Row & Hardware, architecture & OS & Fortran compiler & CERNLIB & Tests \\\hline\hline
+\multicolumn{6}{|l|}{\textit{1. Original platforms, 1979--1989}} \\\hline
+1.1 & IBM/370, NORD, 32 BE & ? & IBM Fortran 77 & DESYLIB & none \\\hline
+\multicolumn{6}{|l|}{\textit{2. Revival, 2003}} \\\hline
+2.1 & RS6000, ppc 32 BE & AIX 4.3 & IBM xlf 7.1 & 2002 & none \\
+2.2 & RS6000, ppc 32 BE & AIX 4.3 & GNU g77 0.5 & 2002 & none \\\hline
+\multicolumn{6}{|l|}{\textit{3. Porting, 2016}} \\\hline
+3.1 & RS6000, ppc 32 BE & AIX 4.3 & IBM xlf 7.1 & 2002 & n/a \\
+3.2 & RS6000, ppc 32 BE & AIX 4.3 & GNU g77 0.5 & 2002 & n/a \\
+3.3 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & IBM xlf 15.1 (trial) & 2006, 32 & 3/10 \\
+3.4 & pSeries/QEMU, ppc64+ppc BE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 3/10 \\
+3.5 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 10/10 \\
+3.6 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & 2006, 32 & 10/10 \\
+3.7 & PC, x86\_64+i686 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 32 & 10/10 \\
+3.8 & PC, x86\_64 LE & CentOS 7.2 & GNU gfortran 4.8.5 & pico, 64 & 10/10 \\\hline
+\multicolumn{6}{|l|}{\textit{4. Revival of CERNLIB and new platforms, 2026}} \\\hline
+4.1 & PC, x86\_64 LE & Fedora 45 & GNU gfortran 16.2 & 2026, 64 & 80/80 \\
+4.2 & PC, x86\_64+i686 LE & Fedora 45 & GNU gfortran 16 & 2026, 32 & CI \\
+4.3 & PC, x86\_64 LE & Fedora 45 & Intel ifx 2026.2 & 2026, 64 & 49/49 \\
+4.4 & PC, x86\_64 LE & Fedora 45 & NVIDIA nvfortran 26.11 & 2026, 64 & 49/49 \\
+4.5 & PC/ARM, x86\_64, aarch64 LE & Fedora, CentOS & GNU gfortran & 2026, 64 & CI \\
+4.6 & Apple M1, arm64 LE & macOS 27 & GNU gfortran 16.2 & 2026, 64 & CI \\
+4.7 & IBM Z/QEMU, s390x BE & Fedora 45 & GNU gfortran 16 & 2026, 64 & CI \\\hline
+\end{tabular}
+\caption{Platforms of the JADE software: IBM/370~\protect\cite{Wiki:IBM370}, NORD~\protect\cite{Wiki:Nord}, RS6000~\protect\cite{Wiki:RS6000} with AIX~\protect\cite{Wiki:AIX},
+pSeries~\protect\cite{Wiki:pSeries} emulated with QEMU 2.7~\protect\cite{Bellard:2005qemu}, CentOS~\protect\cite{Wiki:CentOS}, Fedora~\protect\cite{Wiki:Fedora}, macOS~\protect\cite{Wiki:macOS}. BE and LE are big- and
+little-endian, 32 and 64 the word size; CentOS is CentOS Stream 9 and 10 in row 4.5. ``Tests'' gives the passed and the total tests of the test suite in the configurations that were run for this note (10 tests in 2016; in 2026 the suite grew from 49 tests,
+rows 4.3 and 4.4, to 80, row 4.1); ``CI'' means that the platform is built and tested by the continuous integration. The graphics is HIGZ (with XQuartz on macOS), except for picocernlib (``pico'', rows 3.7 and 3.8), a small set of CERNLIB
+routines with ROOT for the graphics (Section~\ref{sec:picocernlib}). The build system was \texttt{make} with \texttt{ksh} scripts in 2003 (rows 2.1 and 2.2; the rows 3.1 and 3.2 are the same platforms with CMake),
+\texttt{make} with CMake 2.8 or shell scripts in 2016, and CMake 4 in 2026. In 2026 CERNLIB is the revived library, built with \texttt{gfortran}, also for the Intel and NVIDIA compilers.}
 \label{tab:status}
-\end{sidewaystable}
-%\end{table}
+\end{table}
 
 
 In 2016 everything had to be tested in the 32-bit mode because of CERNLIB, and an attempt to replace CERNLIB with ROOT (\texttt{picocernlib},
 Section~\ref{sec:picocernlib}) was made; in the end the revived CERNLIB (Section~\ref{sec:cernlib}) solved the problem.
 
-The situation in 2026 (Table~\ref{tab:status}, rows L--R) is:
+The situation in 2026 (Table~\ref{tab:status}, group 4) is:
 \begin{itemize}
 \item The whole processing chain, from the conversion of the raw data and the generation and the conversion of the
 Monte Carlo events to the simulation, the reconstruction, the analysis and the event display, runs in the 64-bit
-mode on little-endian machines, with the GNU, Intel and NVIDIA compilers; all tests pass on rows L, N and O.
-The 32-bit mode with the revived CERNLIB (row M) remains the best tested configuration of CERNLIB.
-\item Rows M, P and Q (the 32-bit build, aarch64 together with CentOS Stream, and macOS on Apple silicon) are built and tested by
-the continuous integration; macOS needs a workaround for a bug of the Apple linker (Section~\ref{sec:ai}).
-\item The old big-endian systems (rows A--G) were not tried again after 2016. A big-endian machine of today, IBM Z (s390x) with Fedora 45, emulated with QEMU, is
-built and tested by the continuous integration on request (row R); there the calibration files for big-endian machines are installed (Section~\ref{sec:calfiles}),
-and CERNLIB must be built with its big-endian code (the option \texttt{CERNLIB\_PPC}, which the CERNLIB packages built for the JADE software set). With these the whole
+mode on little-endian machines, with the GNU, Intel and NVIDIA compilers; all tests pass on rows 4.1, 4.3 and 4.4.
+The 32-bit mode with the revived CERNLIB (row 4.2) remains the best tested configuration of CERNLIB.
+\item Rows 4.2, 4.5 and 4.6 (the 32-bit build, aarch64 together with CentOS Stream, and macOS on Apple silicon) are built and tested by
+the continuous integration; macOS needs a workaround for a bug of the Apple linker (Section~\ref{sec:bugs}).
+\item The old big-endian systems (rows 1.1--3.4) were not tried again after 2016. A big-endian machine of today, IBM Z (s390x) with Fedora 45, emulated with QEMU, is
+built and tested by the continuous integration on request (row 4.7); there the calibration files for big-endian machines are installed (Section~\ref{sec:calfiles}),
+and CERNLIB had to be patched for the big-endian machines (the CERNLIB packages built for the JADE software have this patch). With these the whole
 chain runs and the tests pass, and the results agree with those of the little-endian machines (Section~\ref{sec:endian}).
 \item The Monte Carlo generation, with Pythia8 or any other generator that writes HepMC3 files, and the
-conversion to the JADE Monte Carlo format (Section~\ref{sec:convert}) can be done on any platform of the rows L--R,
+conversion to the JADE Monte Carlo format (Section~\ref{sec:convert}) can be done on any platform of the group 4,
 as HepMC3 and Pythia8 are available for them and need a C++ compiler with C++14 support, not the old
 \texttt{gcc} 4 of 2016. The JADE Monte Carlo files can be converted between the big- and little-endian formats
 on any platform.
@@ -615,7 +619,7 @@ are used today are little-endian. The difference matters for the JADE software i
 (raw data, BOS banks, calibration constants, ZE4V and CPROD records) were written by big-endian machines, so a little-endian program has to swap
 the bytes of every word that it reads and writes. Second, the \emph{code}: the programs keep different kinds of data in the same words (four characters of a bank name in an integer,
 pairs of half-words, bytes packed into words, integers and reals that overlay each other), and these words have a different content in memory on the two kinds of machines.
-The first problem is solved by the Fortran runtime, the second one needs changes of the data or of the code. The big-endian machines emulated with QEMU, ppc64 in 2016 and s390x in 2026 (the rows F, G and R of
+The first problem is solved by the Fortran runtime, the second one needs changes of the data or of the code. The big-endian machines emulated with QEMU, ppc64 in 2016 and s390x in 2026 (the rows 3.3, 3.4 and 4.7 of
 Table~\ref{tab:status}), were used to test the endianness problems: a program that works on them but not on
 a little-endian machine has a problem of the second kind.
 
@@ -687,7 +691,8 @@ supported by the compiler flags and was used for a test on a computing cluster.
 For all three, the problems with the runtime library and with the control of the byte order of the unformatted files (every compiler has its own
 mechanism, different from the environment variables of the compilers above) made them less suitable for the work. Two of them, the XL and
 NAG compilers, are not free, and the classic XL Fortran has been discontinued. \texttt{g77}~\cite{Wiki:G77} was replaced by \texttt{gfortran}.
-The Fortran front-end of LLVM, Flang~\cite{LLVM:Flang}, was not tried.
+Two newer free compilers were not tried: Flang~\cite{LLVM:Flang}, the Fortran front-end of LLVM, and LFortran~\cite{LFortran:web}, a compiler
+built on LLVM that is still in development; both are candidates for the future, as a further independent check of the old code.
 
 The availability of several free Fortran compilers is important for the preservation of the software. Each compiler
 accepts different non-standard constructs and finds different problems in the old code. The problems found with
@@ -696,7 +701,7 @@ NaN values in \texttt{MAX} (Intel), fused multiply-add that turns a difference o
 number (NVIDIA), denormal numbers treated as zero where the BOS library compares bit patterns kept in real variables
 (NVIDIA), the preprocessor, which breaks Hollerith constants (NVIDIA), the use of the dummy arguments of \texttt{ENTRY}
 points (Intel), the extension \texttt{ISNAN}, and the output of real numbers with integer edit descriptors (details in
-Section~\ref{sec:ai}); a program that passes the whole test suite with all three compilers is much less likely to depend
+Section~\ref{sec:bugs}); a program that passes the whole test suite with all three compilers is much less likely to depend
 on an accident of one of them. The old proprietary compilers of the original platform are no longer available at all, and a
 vendor can stop the support of its compiler, as it happened to \texttt{ifort} and to the PGI compilers; with free compilers
 the software can be built, tested and archived by anybody, on any platform, and without a dependence on a single vendor.
@@ -731,13 +736,11 @@ The form is accepted by GNU Fortran and IBM compiler.
 One compiler specific routine was added: hfix (gfortran is missing it.)
 
 \subsection{Treatment of the sources}
-The modified  sources were put into a separate directory src2016 and main2016.
-Some used scripts are in the directory scripts2016.
- While porting two bugs were found in the software.
- The reconstruction software packages were linked to use CERNLIB routines zbug and z  instead of the actually needed routines for the reconstruction
- from the JADE software. As a result the calibration of part of detector was disabled for the data samples.
- However, this bug had no influence on the results produced previously~\cite{Schieck:2012mp}, as these were using the 
- data reconstructed with original software. The bug does not affect Monte Carlo.
+A part of the original sources was not written in plain Fortran 77: the directories \texttt{src} and \texttt{src0} have 94 files in the structured Fortran dialect Sheltran~\cite{Sheltran:web} (the extension \texttt{.sheltran}),
+which a preprocessor translates to Fortran, and a few of the generated Fortran files carry the notice of Mortran~\cite{Cook:1975mortran}, another macro preprocessor for structured Fortran.
+The software that is built uses the generated Fortran files (the directories \texttt{src2016} and \texttt{main2016} have no Sheltran files), so that no preprocessor is needed; the Sheltran originals are kept in \texttt{src0} for reference.
+The modified sources were put into the separate directories \texttt{src2016} and \texttt{main2016}; the original ones are kept unchanged for reference.
+Some of the scripts used for the changes are in the directory \texttt{scripts2016}. The bugs that were found in the sources are described in Section~\ref{sec:bugs}.
 
 \subsection{Changes of the sources since the reactivation of 1998--2003}
 \label{sec:srcchanges}
@@ -779,7 +782,7 @@ or bit patterns were widened where the 64-bit mode needs it (\texttt{INTEGER*8})
 \item \textbf{Consistency of the common blocks.} The same \texttt{COMMON} block was declared with different lengths in
 different routines, which the IBM linker accepted; the declarations were made equal where it was found
 (e.g.\ \texttt{COMMON /\allowbreak{}CJTRIG/\allowbreak{}} got the same variables in every routine), because modern linkers take one of the sizes
-(Section~\ref{sec:ai}).
+(Section~\ref{sec:bugs}).
 \item \textbf{Code switched off.} Calls of the routines that no longer exist and statements that are specific to the IBM
 system were commented out.
 \item \textbf{Small additions.} A few declarations and data statements (e.g.\ explicit \texttt{.FALSE.} initialisation of
@@ -788,6 +791,55 @@ arrays, the year limit in the time conversion, which stopped at 1999) were added
 Most of the semantics that the old code relies on (static storage of the local variables, the zero initialisation, the unlimited
 line length, the mismatch of the argument types) is not changed in the sources but is requested from the compiler by its
 options, set in the one module of the build system (Section~\ref{sec:build}).
+
+\section{Bugs found in the software and in the tools}
+\label{sec:bugs}
+The porting, the tests on several platforms and compilers and the comparison of the reconstruction with the tapes revealed a number of bugs. Some of them
+are in the original code or were introduced by the earlier ports and affect every platform; others are code that works only on big-endian machines; others again
+were hidden by the tolerance of one compiler and appeared with another one; and a few are bugs of the tools used. The most important ones are described in the
+following subsections, the others are listed here.
+
+\paragraph{Original code and earlier ports.}
+\begin{itemize}
+\item The pattern recognition tried only the first candidate hit of each cell when it added hits along a track (\texttt{PATROL}); introduced probably in the port of 1999 and fixed in 2026, Section~\ref{sec:patrol}.
+\item The error matrix of the muon track fit was never inverted, because the replacement of \texttt{SYMIN4} passed its arguments in the wrong order; introduced probably in the port of 1999 and fixed in 2026, Section~\ref{sec:muon}.
+\item The reconstruction programs were linked with routines of CERNLIB (e.g.\ \texttt{ZBUG}) instead of the JADE routines of the same names, so that the calibration of a part of the
+detector was disabled for the data. This had no influence on the earlier results~\cite{Schieck:2012mp}, which used the data reconstructed with the original software, and does not affect the Monte Carlo.
+\item \texttt{TPCNST} and \texttt{LGBTDC} lacked the statement \texttt{IMPLICIT INTEGER*2 (H)}, so that they read the beam energy and the magnetic field from other words of the memory;
+the energies of the clusters associated with tracks depended on the events processed before (Section~\ref{sec:validation}).
+\item \texttt{LGCDIR9} did not distinguish data and Monte Carlo (the check was disabled, probably in 2023, and the bug is fixed in 2026), so that the real data were smeared like Monte Carlo, and \texttt{LGESMR} smeared all clusters
+like barrel clusters (an \texttt{EQUIVALENCE} of its argument was commented out), Section~\ref{sec:validation}.
+\item Sequence numbers in the columns 73--80 became part of the statements when the length of the lines was no longer limited: an undefined variable dropped the stagger of the wires in \texttt{JFETCH},
+and an index crashed the display on events with tagger hits in \texttt{TAGNEB}.
+\item An early \texttt{RETURN} left in \texttt{HEMSYM}, probably in 2023 and fixed in 2026, suppressed the numbers drawn with the stroke font of the display (Section~\ref{sec:display}).
+\item \texttt{fptobos} lost the last event of every file (353 of the 354 events of the sample file).
+\end{itemize}
+\paragraph{Code that works only on big-endian machines.} See also Section~\ref{sec:endian}.
+\begin{itemize}
+\item \texttt{KLREAD} recognised the records of the calibration files by the bank name, which is stored in the byte order of the machine that wrote the files, so that no calibration
+was applied on little-endian machines; integers overlaid on pairs of half-words of the muon calibration were wrong as well (Section~\ref{sec:calfiles}).
+\item The half-words of the banks of the real data (\texttt{HEAD}, \texttt{JETC}, \texttt{MUEV}, \texttt{ALGL}, \texttt{ALGN}, the block map of \texttt{LGCL}) are in the order of the
+big-endian machines that wrote them; read in the wrong order, they gave wrong run numbers and beam energies, no lead glass clusters and no pattern recognition of raw events. \texttt{HEADFX} now
+puts them in the order of the host.
+\item The stroke font (\texttt{HEMSYM}) and the text routines of the display (\texttt{GRTEXT}, \texttt{EOUTST}) decoded packed bytes in the order of a big-endian machine.
+\end{itemize}
+\paragraph{Problems shown by other compilers.} Each compiler accepts different non-standard constructs, and the Intel and NVIDIA compilers showed problems that \texttt{gfortran} had accepted:
+\texttt{MAX(0,NaN)} returns the NaN with Intel, and the iteration of \texttt{PXDIAM} did not end for events without momentum; fused multiply-add of the NVIDIA compiler made the difference
+of equal squares in \texttt{JELOSS} a small negative number, whose square root stopped the tracking loop; the NVIDIA compiler treats denormal numbers as zero, while the BOS library compares
+bit patterns kept in real variables (\texttt{NOTLOW}), so that the memory of the banks ran out; the NVIDIA preprocessor breaks \texttt{\#} in Hollerith constants; a character constant
+continued over two lines overflowed a buffer in \texttt{BANKLS}; and the use of the dummy arguments of \texttt{ENTRY} points, the extension \texttt{ISNAN} and the output of real numbers with
+integer edit descriptors had to be changed. The corrections are small changes of the sources and compiler options (Section~\ref{sec:fcompilers}).
+\paragraph{Bugs of the tools.}
+\begin{itemize}
+\item The Apple linker (\texttt{ld-prime}) merges the common symbols, i.e.\ the Fortran \texttt{COMMON} blocks, comparing only the lower 16 bits of their sizes, so that a block larger
+than 64~KiB can get the size of a small declaration in another object or in CERNLIB (e.g.\ \texttt{/PAWC/} of 5 million words linked with 10\,000 words); the programs then overwrote other
+data and failed with segmentation faults and bus errors. A minimal reproducer in C and Fortran was written and the bug was reported to Apple. The software defines each large block in a
+\texttt{BLOCK DATA} unit, which gives a real definition of the full size and is compiled only on Apple systems.
+\item The converter \texttt{h2root} of ROOT 6.40.04 crashed on 64-bit machines, because the 64-bit address of the ntuple buffer was passed to Fortran as a 32-bit integer; the bug was reported
+and has been fixed in ROOT~\cite{ROOT:hbookfix}, and the software uses the corrected sources (Section~\ref{sec:h2root}).
+\item The CMake build of CERNLIB selects the little-endian code for every 64-bit Linux system, so that HBOOK failed on the big-endian s390x; the CERNLIB packages built for the JADE software
+set the option \texttt{CERNLIB\_\allowbreak{}PPC} on big-endian machines.
+\end{itemize}
 
 \subsection{Pattern recognition: the loop in \texttt{PATROL}}
 \label{sec:patrol}
@@ -893,7 +945,8 @@ a record is not recognised or if no \texttt{MUCA} record is present; they fail f
 little-endian machine (0 of 3131 records recognised). The event display tests fail if the muon
 analysis reports \texttt{NO CALIBRATION FOUND}, i.e.\ if the constants were not used by a running program.
 
-\subsubsection{Muon system}
+\subsection{Muon system}
+\label{sec:muon}
 
 The muon chamber calibration is now available, and the muon analysis works; the original simulation of the muon chambers is missing.
 The simulation of the muon system was never available in the preserved sources: the routines of the Monte Carlo
@@ -1079,7 +1132,9 @@ clusters (\texttt{TRKCUT}), the maximum number of events (\texttt{MAXEVT}) and t
 \end{description}
 
 \subsection{jtjob: ntuples of QCD observables}
-The program \texttt{jtjob} (directory \texttt{jtuple}) produces the ntuples with the QCD observables, which were used for the analysis of Ref.~\cite{Verbytskyi:2019zhh}.
+The program \texttt{jtjob} (directory \texttt{jtuple}) produces the ntuples with the QCD observables, which were used for the QCD analyses of the JADE data: the measurement of the strong coupling $\alpha_s$ from the three-jet rate in $e^+e^-$ annihilation at the energies of PETRA~\cite{Schieck:2012mp}
+and the determination of $\alpha_s$ from a global fit of jet rates~\cite{Verbytskyi:2019zhh}, in which the JADE data were used together with the data of other experiments.
+The ntuples contain the event shape variables, the jet rates of several jet algorithms and the variables of the tracks and clusters that the analyses need.
 \begin{description}
 \item[Input] a card with the BOS file written by \texttt{superv} (\texttt{SVBOSF}), the calibration file (\texttt{CALIB}), the mode (\texttt{ZE4VMODE}), the maximum
 number of records (\texttt{MAXREC}) and the name of the ntuple file (\texttt{JTUPLE}).
@@ -1199,8 +1254,8 @@ output file (\texttt{MCEVFILE}) and its format (\texttt{FORMAT}: readable text o
 \end{description}
 
 \section{Using the software: Monte Carlo, analysis and display}
-The basic usage of JADE software is described elsewhere.
-The documentations stays valid.
+The basic usage of the JADE software, in particular of the programs and of the data of the original system, is described in the Note 103~\cite{JCN:103} and in the other JADE Computing Notes, and this documentation stays valid.
+Some usage of the software, for the tests, the generation of the Monte Carlo, the analysis and the display, is described in this note as well (Section~\ref{sec:tests} and below).
 Below we describe the environment for JADE and the process of generation of new MC with the JADE software.
 
 \subsection{MC generation}
@@ -1233,47 +1288,33 @@ The options are given in the help of convert\_example\_JADE.exe.
 
 The resulted files can be used for the superv simulation and reconstruction utility.
 \subsection{Analysis of the reconstructed data}
-The final  data  is stored in ROOT or HBOOK~\cite{Brun:1995hbook} format  and can be analyzed on arbitrary systems with ROOT~\cite{Brun:1997pa,Antcheva:2009zz} or PAW.
+\label{sec:analysis}
+The reconstructed events (the BOS files written by \texttt{superv}) can be analysed in several ways, and no single format is prescribed:
+\begin{itemize}
+\item \textbf{Ntuples.} The events are compressed to the ZE4V format (\texttt{ze4v}, Section~\ref{sec:ze4v}) and written into HBOOK~\cite{Brun:1995hbook} ntuples, either with the
+general event variables (\texttt{jzread}) or with the QCD observables (\texttt{jtjob}); the ntuples are analysed with PAW or, after the conversion with \texttt{jade\_\allowbreak{}h2root},
+with ROOT~\cite{Brun:1997pa,Antcheva:2009zz}. This is the way of the past QCD analyses~\cite{Schieck:2012mp,Verbytskyi:2019zhh}.
+\item \textbf{ZE4V events.} Programs that read the ZE4V records directly can be written with the routines of \texttt{zread} (Section~\ref{sec:utilities}).
+\item \textbf{BOS files in Fortran.} A program can read the BOS files of \texttt{superv} with the routines of the BOS library and use the banks of the reconstruction
+(\texttt{PATR}, \texttt{LGCL}, \texttt{ZVTX}, \dots) and the routines of the JADE software directly, without any intermediate format. The analysis of $K^0_S\to\pi^+\pi^-$ of
+Section~\ref{sec:tests} (\texttt{k0s}) is a complete example.
+\item \textbf{BOS files in C++.} The same libraries can be called from C++: the example \texttt{eventshapes} reads the BOS file, calculates the event shape variables
+with the routines of \texttt{jtjob} and writes a ROOT ntuple.
+\end{itemize}
+The directory \texttt{examples} of the repository has three of these chains as projects of their own (\texttt{k0s}, \texttt{root\_\allowbreak{}analysis}, \texttt{eventshapes}), each with its cards
+and a description; they use only the installed software (through \texttt{JADEConfig.cmake}) and a file of the tapes.
 
 \subsection{Event display}
 \label{sec:display}
-The event display \texttt{jadez} works. It is an interactive, command-line driven program
-(commands such as \texttt{RB}, \texttt{ZXB}, \texttt{DEDX}, \texttt{OPT}; \texttt{HELP} and \texttt{MENU} list them)
-that reads a BOS file, the calibration file and the help data set from the working directory and draws on an
-X11 display. Its graphics are organised in three layers: the display commands (\texttt{grafix}), an emulation of
-the Tektronix PLOT-10 package that the original display used (\texttt{interface/\allowbreak{}plot10.F}), and HIGZ~\cite{Couet:HIGZ} of
-CERNLIB (\texttt{libgrafX11}, about 40 entry points); the PLOT-10 calls were mapped onto HIGZ already in 1999.
-The display is linked with the revived CERNLIB (Section~\ref{sec:cernlib}) and is part of the build and of the
-test suite. The details are in \texttt{doc/\allowbreak{}EventDisplay.md} of the repository.
+The event display \texttt{jadez} is an interactive program driven by commands (e.g.\ \texttt{RB}, \texttt{ZXB}, \texttt{DEDX}, \texttt{OPT}; \texttt{HELP} and \texttt{MENU} list them).
+It reads a BOS file, the calibration file and the help data set from the working directory and draws on an X11 display. The display commands (\texttt{grafix}) call an emulation of
+the Tektronix PLOT-10 package of the original display (\texttt{interface/\allowbreak{}plot10.F}), which is mapped onto HIGZ~\cite{Couet:HIGZ} of CERNLIB since 1999.
+The display is part of the build and of the test suite and works on all platforms of Table~\ref{tab:status}; the details are in \texttt{doc/\allowbreak{}EventDisplay.md} of the repository.
 
-The first attempts to link the old code with CERNLIB produced pictures with missing elements. Two bugs of the
-code were responsible, both caused by the byte order: the routine \texttt{HEMSYM} (the stroke font of the
-numbers around the calorimeter and of the statistics panel) returned at once, and its decoding of packed bytes
-worked only on big-endian machines, so all such numbers were lost; the text routines of the PLOT-10 emulation
-unpacked the last partial word of strings in the wrong order, which garbled axis captions, units and dates. The
-letter spacing of the text was also corrected to match the historic pictures. With these changes the pictures
-resemble the reference pictures of the historic display (the sample events are not the same, so the pictures
-agree in structure, not pixel by pixel).
-
-Three tests of the test suite (Section~\ref{sec:tests}) run the display on a virtual framebuffer (see the description of the environment
-above): the first draws the detector views and the muon filter views of the real data
-event, the second the detector hardware, the result tables and the projections for a reconstructed
-Monte Carlo event, and the third the picture that corresponds to one of the historic pictures.
-Each drawing command is followed by a hardcopy; the tests check the exit code, that the event was read, that no
-command was rejected, that the calibration constants were used (no \texttt{NO CALIBRATION FOUND} warning),
-and, with a program that analyses the pictures, that they are coloured, contain the orange lead glass numbers
-and the grey boundaries of the detector parts. The tests pass in the 64-bit builds with the GNU, Intel and
-NVIDIA compilers; with Intel and NVIDIA the pictures written by HIGZ end up in one file (\texttt{fort.77}) that
-the tests split. The muon chambers are drawn, now that the muon calibration is read (Section~\ref{sec:calfiles}).
-
-The reference pictures of the historic display (Figure~\ref{fig:displayrefs}, \texttt{doc/\allowbreak{}eventdisplayreferences}; the lower picture is the figure of
-the CERN Courier article~\cite{Courier:2009datapres}) are the
-targets of the display tests. The photograph of an early display (top) shows the detector with the muon chambers around
-it; the picture of a Monte Carlo event (bottom), with the R-$\phi$ section, the lead glass energies, the header lines, the
-orthogonal projections and the small dE/dx plot, was the model for the third display test.
-Figure~\ref{fig:displaytests} shows two pictures that the tests of the test suite produce: the upper picture, from the second display test, shows the view of the detector hardware with the muon
-chambers around the calorimeter and the tables of the reconstructed tracks and clusters, as the photograph of the early display
-does, and the lower one, from the third display test, is the counterpart of the Monte Carlo reference.
+The pictures resemble those of the historic display (Figure~\ref{fig:displayrefs}; the lower picture is from the CERN Courier~\cite{Courier:2009datapres}). The sample events are not the same,
+so the pictures agree in structure, not pixel by pixel. Figure~\ref{fig:displaytests} shows two pictures written by the display tests (Section~\ref{sec:tests}): the detector hardware with the
+muon chambers and the tables of the reconstructed tracks and clusters, and the counterpart of the Monte Carlo reference, with the R-$\phi$ section, the lead glass energies, the orthogonal
+projections and the small dE/dx plot. The tests run the display on a virtual X server and check the pictures with a program.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.5\textwidth]{Figures/display_ref1}\\[2ex]
@@ -1295,13 +1336,16 @@ structure, not pixel by pixel.}
 \end{figure}
 \FloatBarrier
 
-Not restored compared with the historic pictures are the pink dashed segments along the tracks (the tracks are drawn as plain blue lines over red hit
-points), two of the three letters of every axis triad (the R-$\phi$ triad has only the letter ``X'', the triads of the insets of the orthogonal
-projections, which are available with the display options 16 and 17, only ``Z'') and the label of the electron curve of the small dE/dx plot. The hits in the insets are
-drawn, as small red points. The
-muon chamber hits cannot be shown, since the sample events have no muon hits.
+Not restored are the pink dashed segments along the tracks (the tracks are drawn as plain blue lines), two of the three letters of every axis triad and the
+label of the electron curve of the small dE/dx plot. Muon chamber hits could not be shown, since the sample events have none.
 
 \section{Testing and validation}
+\label{sec:testing}
+The software is checked in two ways. The test suite (Section~\ref{sec:tests}) runs the complete processing chains of the real data and of simulated events on small samples
+for every change, platform and compiler; it is also the collection of working examples of the use of the software, from the raw data to the final analysis, and
+includes an example analysis in Fortran. The cards of its programs are described in Section~\ref{sec:testcards}. The validation of the reconstruction
+(Section~\ref{sec:validation}) compares the results with the original processing stored on the tapes and with the same processing on a big-endian machine,
+on large files of the tapes that are not part of the repository.
 
 \subsection{The test suite}
 \label{sec:tests}
@@ -1310,9 +1354,9 @@ The software has a test suite, run with \texttt{ctest}, the testing tool of CMak
 repository and the main means to see that a change of a compiler, a flag, a calibration file or the sources does not break another part.
 It is at the same time the set of \emph{examples for the analysis of the JADE data}, which is ntuple based (the events are written into HBOOK ntuples, converted to ROOT files and analysed from them): the tests run the complete chain of the processing of real data and of simulated events with
 small samples, so that the steering cards, the commands, the files exchanged between the programs and the programs for the final analysis (the directories \texttt{test/\allowbreak{}cards},
-\texttt{test/\allowbreak{}src} and the scripts of \texttt{test}) are the working examples of how to use the data, and a new analysis can start from them. Tables~\ref{tab:testsdata} and~\ref{tab:testsmc} list the examples.
+\texttt{test/\allowbreak{}src} and the scripts of \texttt{test}) are the working examples of how to use the data, and a new analysis can start from them. Table~\ref{tab:testsdata} lists the examples.
 The suite has 80 tests (with Pythia8, ROOT and a virtual display available), among them two that only remove the files of an earlier run. They form the following groups;
-Tables~\ref{tab:testsdata} and~\ref{tab:testsmc} list them with the programs and the input files that they use.
+Table~\ref{tab:testsdata} lists them with the programs and the input files that they use.
 \begin{itemize}
 \item \textbf{Calibration:} \texttt{CALIB\_\allowbreak{}NAMES\_\allowbreak{}aupdat1}, \texttt{\_bupdat0} and \texttt{\_bupdat1} read the binary calibration files with the program \texttt{calcheck} and fail
 if a record is not recognised by its bank name (Section~\ref{sec:calfiles}).
@@ -1343,13 +1387,21 @@ of Table~\ref{tab:mcsamples}) instead of 1986; the two chains show how to run th
 \item \textbf{Muon pairs and the muon chambers:} Pythia8 events $e^+e^-\to\mu^+\mu^-$ at 34.6~GeV (\texttt{\_MC\_4}, \texttt{testPythia3.input}) are simulated and reconstructed, and \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}4} requires
 back-to-back pairs of tracks (a check of the magnetic field and the momentum scale). \texttt{MCJADE\_\allowbreak{}MUMC\_\allowbreak{}MC\_\allowbreak{}4} simulates the same events with the toy simulation of the muon chambers
 (card \texttt{MUMC ON}), \texttt{SUPERV\_\allowbreak{}MUMC\_\allowbreak{}MC\_\allowbreak{}4} runs the muon analysis (card \texttt{MUON ON}), and \texttt{MUCHECK\_\allowbreak{}MC\_\allowbreak{}4} (the program \texttt{mucheck}) requires
-events with muon hits (Section~\ref{sec:calfiles}).
+events with muon hits (Section~\ref{sec:muon}).
 \item \textbf{Simple samples of a dummy generator:} the program \texttt{dummy\_gen} writes HepMC3 events with two particles back to back, which go through the same chain as the Pythia8 events:
 $\pi^+\pi^-$ at 34.6~GeV (\texttt{\_MC\_5}; \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}5} requires back-to-back pairs) and $K^0_SK^0_S$ at 14~GeV (\texttt{\_MC\_6}; \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}6} requires pairs in the mass window of the $K^0_S$).
 \end{itemize}
-\begin{table}[H]\centering\small
-\begin{tabular}{|p{2.9cm}|p{5.6cm}|p{5.8cm}|}\hline
+\begin{small}
+\begin{longtable}{|p{2.9cm}|p{5.6cm}|p{5.8cm}|}
+\caption{The tests of the real data and of the files of the tapes (28 tests, upper part) and of the Monte Carlo chains (52 tests, lower part), as examples of the processing of the JADE data: the task or the generated sample, the tests, and the programs, scripts and input files that they use (the cards are in \texttt{test/\allowbreak{}cards}, the programs and scripts in \texttt{test/\allowbreak{}src} and \texttt{test}, the others are installed programs); the \texttt{K0S} tests of the Monte Carlo chains use the card \texttt{k0s.card}.}
+\label{tab:testsdata}\\
+\hline
 Task & Tests & Programs and inputs \\\hline\hline
+\endfirsthead
+\multicolumn{3}{l}{Table~\ref{tab:testsdata} (continued)}\\\hline
+Task or sample & Tests & Programs and inputs \\\hline\hline
+\endhead
+\hline\endfoot
 Calibration files & \texttt{CALIB\_\allowbreak{}NAMES\_\allowbreak{}aupdat1}, \texttt{\_bupdat0}, \texttt{\_bupdat1} & \texttt{calcheck.f} (Section~\ref{sec:calfiles}) \\\hline
 Raw data to BOS & \texttt{FPTOBOS\_\allowbreak{}DATA\_\allowbreak{}1} (with \texttt{\_CLEANUP}) & \texttt{fptobos}, \texttt{fptobos1.card} \\
 Reconstruction & \texttt{SUPERV\_\allowbreak{}DATA\_\allowbreak{}1} & \texttt{superv}, \texttt{supervfile006.card} \\
@@ -1361,13 +1413,8 @@ Catalogue & \texttt{JADEDATAINFO\_\allowbreak{}DATA\_\allowbreak{}1}, \texttt{BO
 Luminosity & \texttt{TAKLUMI\_\allowbreak{}LUMITABLE\_\allowbreak{}1} & \texttt{taklumi}, \texttt{lumi.dat}, \texttt{taklumi\_\allowbreak{}test.sh} \\\hline
 Raw data & \texttt{JADEDATAINFO\_\allowbreak{}RAW\_\allowbreak{}1}, \texttt{RAW\_\allowbreak{}REDUC1\_\allowbreak{}COMPARE\_\allowbreak{}1}, \texttt{FPTOBOS\_\allowbreak{}RAW\_\allowbreak{}1} (with \texttt{\_CLEANUP}), \texttt{SUPERV\_\allowbreak{}RAW\_\allowbreak{}1}, \texttt{PATR\_\allowbreak{}REDONE\_\allowbreak{}RAW\_\allowbreak{}1} & \texttt{raw\_\allowbreak{}compare.sh}, \texttt{fptobosraw.card}, \texttt{supervraw.card}, \texttt{check\_\allowbreak{}patr\_\allowbreak{}redone.py} \\
 Pattern recognition of 1984 & \texttt{SUPERV\_\allowbreak{}REPATR\_\allowbreak{}1}, \texttt{PATR\_\allowbreak{}1984\_\allowbreak{}DATA\_\allowbreak{}1} & \texttt{supervrepatr.card}, \texttt{jhtldump.f}, \texttt{check\_\allowbreak{}patr\_\allowbreak{}1984.py} \\\hline
-\end{tabular}
-\caption{The tests of the real data and of the files of the tapes (28 tests), as examples of the processing of the JADE data: the task, the tests, and the programs, scripts and input files that they use
-(the cards are in \texttt{test/\allowbreak{}cards}, the programs and scripts in \texttt{test/\allowbreak{}src} and \texttt{test}, the others are installed programs).}
-\label{tab:testsdata}
-\end{table}
-\begin{table}[H]\centering\small
-\begin{tabular}{|p{2.9cm}|p{5.6cm}|p{5.8cm}|}\hline
+\hline
+\multicolumn{3}{|l|}{\textit{Monte Carlo chains (continued from the upper part of the table)}}\\\hline
 Sample & Tests & Programs and inputs \\\hline\hline
 Pythia8, $q\bar q$, 34.6~GeV & \texttt{PYTHIA8\_\allowbreak{}PRODUCE\_\allowbreak{}HEPMC3\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{HEPMC3\_\allowbreak{}TO\_\allowbreak{}CPROD\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{MCJADE\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{SUPERV\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{ZE4V\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{JZREAD\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{JTJOB\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{H2ROOT\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{ROOT\_\allowbreak{}ANALYSIS1\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{ROOT\_\allowbreak{}ANALYSIS2\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{JADEZ\_\allowbreak{}MC\_\allowbreak{}1}, \texttt{JADEZ\_\allowbreak{}RPHI\_\allowbreak{}1} & \texttt{pythia8\_\allowbreak{}JADE.cc}, \texttt{testPythia1.input}, \texttt{convert\_\allowbreak{}hepmc\_\allowbreak{}to\_\allowbreak{}jade}, \texttt{mcjade1.card}, \texttt{superv1.card}, \texttt{ze4v1.card}, \texttt{jzread1.card}, \texttt{jtjob1.card}, \texttt{jadez\_\allowbreak{}mc\_\allowbreak{}test.sh}, \texttt{jadez\_\allowbreak{}rphi\_\allowbreak{}test.sh} \\
 Pythia8, $q\bar q$, 43.8~GeV & the same tests with \texttt{\_MC\_3} (without the display) & \texttt{testPythia2.input}, \texttt{mcjade3.card}, \texttt{superv3.card}, \texttt{ze4v3.card}, \texttt{jzread3.card}, \texttt{jtjob3.card} \\
@@ -1375,11 +1422,8 @@ PYTHIA 5.7, $q\bar q$, 35~GeV & \texttt{PY57\_\allowbreak{}MC\_\allowbreak{}1} (
 Pythia8, $\mu^+\mu^-$, 34.6~GeV & \texttt{PYTHIA8\_\allowbreak{}PRODUCE\_\allowbreak{}HEPMC3\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{HEPMC3\_\allowbreak{}TO\_\allowbreak{}CPROD\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{MCJADE\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{SUPERV\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}4}; \texttt{MCJADE\_\allowbreak{}MUMC\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{SUPERV\_\allowbreak{}MUMC\_\allowbreak{}MC\_\allowbreak{}4}, \texttt{MUCHECK\_\allowbreak{}MC\_\allowbreak{}4} & \texttt{testPythia3.input}, \texttt{mcjade4.card}, \texttt{superv4.card}, \texttt{mcjade4mu.card}, \texttt{superv4mu.card}, \texttt{mucheck.f} \\
 Dummy generator, $\pi^+\pi^-$, 34.6~GeV & \texttt{DUMMYGEN\_\allowbreak{}PRODUCE\_\allowbreak{}HEPMC3\_\allowbreak{}MC\_\allowbreak{}5}, \texttt{HEPMC3\_\allowbreak{}TO\_\allowbreak{}CPROD\_\allowbreak{}MC\_\allowbreak{}5}, \texttt{MCJADE\_\allowbreak{}MC\_\allowbreak{}5}, \texttt{SUPERV\_\allowbreak{}MC\_\allowbreak{}5}, \texttt{K0S\_\allowbreak{}MC\_\allowbreak{}5} & \texttt{dummy\_\allowbreak{}gen.cc}, \texttt{mcjade5.card}, \texttt{superv5.card} \\
 Dummy generator, $K^0_SK^0_S$, 14~GeV & the same tests with \texttt{\_MC\_6} & \texttt{mcjade6.card}, \texttt{superv6.card} \\\hline
-\end{tabular}
-\caption{The tests of the Monte Carlo chains (52 tests): the generated sample, the tests and the programs, scripts and input files that they use (as in Table~\ref{tab:testsdata}); the \texttt{K0S} tests
-use the card \texttt{k0s.card}.}
-\label{tab:testsmc}
-\end{table}
+\end{longtable}
+\end{small}
 The analysis program \texttt{ROOT\_analysis\_1} (\texttt{test/\allowbreak{}src/\allowbreak{}ROOT\_analysis\_1.cc}) is the minimal example of the analysis of the ROOT ntuple that \texttt{jade\_h2root} writes: it reads the tree \texttt{h10}
 with the class of the ntuple (\texttt{jadeanalysis.h}), fills a histogram of the variable \texttt{Tdtc}, the thrust variable $1-T$ calculated from the tracks and the clusters, in 20 bins between 0 and 1, normalises it to the unit integral and divides it by the bin width (the distribution $1/N\,\mathrm{d}N/\mathrm{d}(1-T)$), and draws it with the statistical uncertainties in the logarithmic scale, between 0.012 and 12, into a PDF file; the optional third argument is the title of the plot, which the tests use to tell the real data from the simulated hadronic events. The legend gives the centre-of-mass energy, calculated as twice the mean beam energy of the events (the variable \texttt{Ebeam} of the ntuple) and the number of events.
 Figure~\ref{fig:thrust} shows its output for the real data sample and for the three Monte Carlo samples of the test suite. The comparison is only an example of the result of the programs:
@@ -1423,12 +1467,13 @@ The two files are processed together with \texttt{fptobos}, \texttt{superv} (wit
 Of the 11\,387 events 11\,044 have a primary vertex with $|z|<15$~cm, and 10\,954 of these have five or more selected tracks; the mean sum of the energies of the selected tracks is 22.4~GeV and the mean sum of the energies of the clusters 15.0~GeV, so the sample consists of hadronic events.
 The simulation is a sample of 10\,000 events of Pythia8 at 35.0~GeV with the QCD parton shower switched on (\texttt{TimeShower:QCDshower = on}; the samples of the tests above have it off), which goes through \texttt{mcjade}, \texttt{superv} and \texttt{k0s} like the other samples. The data events have more tracks than the simulated ones: 19.6 tracks in \texttt{PATR} per event against 15.2, and 13.6 selected tracks against 11.6; the additional tracks of the data (low momentum tracks of the background, tracks split in the pattern recognition of the time, or tracks that the simulation does not produce) were not studied.
 
-\paragraph{Results.} Figure~\ref{fig:k0s} shows the invariant mass of the pairs. The peak of the $K^0_S$ is clear: 723 pairs in the window of 0.47 to 0.52~GeV with 343.5 expected from the sidebands (687 pairs in the two windows of 0.40 to 0.45 and 0.55 to 0.60~GeV), an excess of $380\pm 30$ pairs, 0.034 per event, a ratio of the signal and the background of 1.1 and a significance of 14; the simulation has $486\pm 25$ pairs above 107.5, 0.049 per event, ratio 4.5.
-The peak of the data is somewhat broader than the simulated one, and the data have fewer $K^0_S$ per event after the cuts than the simulation (0.70 of it). In the scan of the cuts the distance of the tracks from the beam was the most effective one; a tighter pointing (\texttt{CPMIN} 0.9 or 0.99) or $\chi^2$ cut removes more signal than background in the data.
+\paragraph{Results.} Figure~\ref{fig:k0s} shows the invariant mass of the pairs. Both the data and the simulation show a clear peak at the mass of the $K^0_S$
+above a smooth background. The peak of the data is somewhat broader than the simulated one, the background is larger, and the data have fewer $K^0_S$ per event after
+the cuts than the simulation (about 0.7 of it). The most effective cut is the distance of the tracks from the beam.
 Table~\ref{tab:k0sflow} shows how the number of pairs falls with the cuts (the program prints it): the largest losses are the distance of the tracks from the beam, the requirement that the tracks go away from the beam at the vertex (the intersection of the circles of a pair is often on the side that the tracks do not pass) and the fit of the vertex.
 \begin{table}[H]\centering
 \begin{tabular}{|p{7.6cm}|r|r|}\hline
-Cut (\texttt{k0sstrict.card}) & Real data, 1986 & Pythia8, 35~GeV \\\hline\hline
+Cut & Real data, 1986 & Pythia8, 35~GeV \\\hline\hline
 events with a primary vertex, \texttt{ZPMAX} (events) & 11\,044 of 11\,387 & 9990 of 10\,000 \\
 events with at least 5 selected tracks, \texttt{NTMIN} & 10\,954 & 9643 \\\hline
 pairs of selected tracks of opposite charges & 553\,031 & 372\,779 \\
@@ -1443,7 +1488,7 @@ pointing of the pair from the primary vertex, \texttt{CPMIN} & 4776 & 1998 \\
 momentum of the pair, \texttt{PKMIN} & 4303 & 1703 \\
 mass in the range of the histogram & 3045 & 1343 \\\hline
 \end{tabular}
-\caption{Number of events with a primary vertex in the range and number of pairs of tracks of opposite charges after each cut of the program \texttt{k0s} with the cuts of \texttt{k0sstrict.card}, for the multihadron events of 1986 (\texttt{JAD025}, files 004 and 006) and for the simulated hadronic events of Pythia8 at 35.0~GeV.}
+\caption{Number of events with a primary vertex in the range and number of pairs of tracks of opposite charges after each cut of the program \texttt{k0s}, for the multihadron events of 1986 (\texttt{JAD025}, files 004 and 006) and for the simulated hadronic events of Pythia8 at 35.0~GeV.}
 \label{tab:k0sflow}
 \end{table}
 
@@ -1452,20 +1497,20 @@ The plots of the cuts are in two groups of three. Figure~\ref{fig:k0sevent} show
 Figure~\ref{fig:k0scuts} shows the variables of the vertex of the pairs: the distance of the vertex from the primary vertex, the difference of the $z$ coordinates of the two tracks at the vertex and the $\chi^2$ of the fit of the vertex. The program writes the distributions to the third argument of the command line, which the tests set.
 \begin{figure}[H]
 \centering
-\adjincludegraphics[trim={0 0 {.024\width} 0},clip,width=\textwidth]{Figures/k0s_mass}
-\caption{Invariant mass of the pairs of tracks with close helices (pion mass assumed) for the multihadron events of 1986 of the tape \texttt{JAD025} (files 004 and 006, 11\,387 events, $\sqrt{s}=35.0$~GeV, left) and for 10\,000 simulated hadronic events of Pythia8 at 35.0~GeV (right), with the cuts of \texttt{k0sstrict.card}; the dashed line is the mass of $K^0_S$ (0.4976~GeV).}
+\adjincludegraphics[trim={0 0 {.024\width} 0},clip,width=0.75\textwidth]{Figures/k0s_mass}
+\caption{Invariant mass of the pairs of tracks with close helices (pion mass assumed) for the multihadron events of 1986 of the tape \texttt{JAD025} (files 004 and 006, 11\,387 events, $\sqrt{s}=35.0$~GeV, top) and for 10\,000 simulated hadronic events of Pythia8 at 35.0~GeV (bottom); the dashed line is the mass of $K^0_S$ (0.4976~GeV).}
 \label{fig:k0s}
 \end{figure}
 \begin{figure}[H]
 \centering
 \adjincludegraphics[trim={0 0 {.024\width} 0},clip,width=0.85\textwidth]{Figures/k0s_event}
-\caption{First group of the plots of the cuts of the analysis \texttt{k0s} (\texttt{k0sstrict.card}), for the multihadron events of 1986 (left column) and the simulated hadronic events of Pythia8 at 35.0~GeV (right column): the $z$ coordinate of the primary vertex (top, the cut $|z|<15$~cm), the number of the selected tracks of the event (middle, at least 5) and the distance of the helices of the two tracks of a pair in the plane perpendicular to the beam (bottom, log scale). The dashed lines are the cuts, the shaded regions are accepted.}
+\caption{First group of the plots of the cuts of the analysis \texttt{k0s}, for the multihadron events of 1986 (left column) and the simulated hadronic events of Pythia8 at 35.0~GeV (right column): the $z$ coordinate of the primary vertex (top, the cut $|z|<15$~cm), the number of the selected tracks of the event (middle, at least 5) and the distance of the helices of the two tracks of a pair in the plane perpendicular to the beam (bottom, log scale). The dashed lines are the cuts, the shaded regions are accepted.}
 \label{fig:k0sevent}
 \end{figure}
 \begin{figure}[H]
 \centering
 \adjincludegraphics[trim={0 0 {.024\width} 0},clip,width=0.85\textwidth]{Figures/k0s_cuts}
-\caption{Second group of the plots of the cuts of the analysis \texttt{k0s} (\texttt{k0sstrict.card}), for the same samples as in Figure~\ref{fig:k0sevent}, log scale: the distance of the vertex from the primary vertex (top), the difference of $z$ of the two tracks at the vertex (middle) and the $\chi^2$ of the fit of the vertex (bottom). The dashed lines are the cuts, the shaded regions are accepted.}
+\caption{Second group of the plots of the cuts of the analysis \texttt{k0s}, for the same samples as in Figure~\ref{fig:k0sevent}, log scale: the distance of the vertex from the primary vertex (top), the difference of $z$ of the two tracks at the vertex (middle) and the $\chi^2$ of the fit of the vertex (bottom). The dashed lines are the cuts, the shaded regions are accepted.}
 \label{fig:k0scuts}
 \end{figure}
 
@@ -1473,10 +1518,20 @@ The program also adds up the energies of all the selected tracks of an event (th
 histogram, separately for the events with five or more selected tracks and for those with fewer (Figure~\ref{fig:k0senergy}); the same is done for the sum of the energies of all the clusters of the lead glass calorimeter (the bank \texttt{LGCL}, the bottom row of the figure).
 With the strict cuts the mean sum of the track energies of the events with five or more tracks is 22.4~GeV in the data and 22.3~GeV in the simulation, and the mean sum of the cluster energies 15.0 and 13.2~GeV. The program card has the key \texttt{EMIN} with
 the minimum of the sum of the track energies for the selection of events (the default is no cut).
+The sums need a physical comment, since the track sums extend above the centre-of-mass energy of 35~GeV, which no sum of the energies of the particles of an event can do.
+The peak of the distribution is at about 20~GeV, below $\sqrt{s}$, because the tracks are only the charged particles: they carry about
+60\,\% of the energy of a hadronic event, the photons of the $\pi^0$ decays are measured in the lead glass (the bottom row, with its peak at about 13 to 15~GeV, since hadrons leave only a part of their energy in it),
+and the neutrinos, the neutral hadrons and the particles close to the beam pipe are not measured at all; in addition the tracks that do not pass the cuts are not counted.
+The tail above $\sqrt{s}$, which the Monte Carlo has as well, is not physical but a property of the reconstruction. First, the momentum is obtained from the curvature of the track in the jet chamber, so that
+its relative resolution grows linearly with the momentum, and the curvature distribution is symmetric: a fluctuation of the curvature of a fast track towards zero gives a very large momentum.
+Second, the pattern recognition makes tracks that are not particles: a particle can be counted twice (a track split into two, a track that curls in the chamber and is found again, a secondary track
+of a photon conversion or of a hadronic interaction in the material in front of the chamber, which has the energy of the primary in its momentum), and the momenta of these tracks are added to the sum.
+Third, the real data have in addition the tracks of the beam-gas events and of the cosmic rays that overlap with the event. The assumption of the pion mass has only a small effect (it underestimates the energy of kaons and protons).
+These reasons were not studied separately for the sample: the tail is similar in the data and in the simulation, so that it is the reconstruction and not the data that causes the most of it.
 \begin{figure}[H]
 \centering
 \adjincludegraphics[trim={0 0 {.024\width} 0},clip,width=0.67\textwidth]{Figures/k0s_energy}
-\caption{Sum of the energies of the selected tracks of an event (pion mass assumed, top row) and of the clusters of the lead glass (bottom row), for the events with five or more selected tracks (blue, filled) and with fewer (red), for the multihadron events of 1986 and the simulated hadronic events of Pythia8 at 35.0~GeV, with the cuts of \texttt{k0sstrict.card}.}
+\caption{Sum of the energies of the selected tracks of an event (pion mass assumed, top row) and of the clusters of the lead glass (bottom row), for the events with five or more selected tracks (blue, filled) and with fewer (red), for the multihadron events of 1986 and the simulated hadronic events of Pythia8 at 35.0~GeV.}
 \label{fig:k0senergy}
 \end{figure}
 
@@ -1552,8 +1607,9 @@ The programs of the tests read their steering input from a card file, which the 
 \texttt{test/\allowbreak{}cards}. The format is that of the FFREAD package of CERNLIB: a line is a key and its values, the lines that start with \texttt{C} are comments, strings are in quotes, a value can be given for
 one element of a key (\texttt{3='name'} is the third value), the key \texttt{LIST} prints the cards, and the key \texttt{STOP} ends the input (what follows is ignored). A key that starts with a star
 (\texttt{*SVBOSF}) can be repeated: every such line adds a value, for example a file, to a list. The cards of the chains differ mostly by the names of the files, Table~\ref{tab:cardsbychain}; the other chains have their own cards
-(Tables~\ref{tab:testsdata} and~\ref{tab:testsmc}).
-\begin{table}[H]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+(Table~\ref{tab:testsdata}).
+\begin{table}[H]\centering
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{|l|l|l|l|l|}\hline
 Program & Real data & Pythia8, 34.6~GeV & PYTHIA 5.7, 35~GeV & Pythia8, 43.8~GeV \\\hline\hline
 generator & --- & \texttt{testPythia1.input} & \texttt{py57.card} & \texttt{testPythia2.input} \\
@@ -1564,7 +1620,7 @@ generator & --- & \texttt{testPythia1.input} & \texttt{py57.card} & \texttt{test
 \texttt{jzread} & \texttt{jzreadfile006.card} & \texttt{jzread1.card} & \texttt{jzread2.card} & \texttt{jzread3.card} \\
 \texttt{jtjob} & \texttt{jtjobfile006.card} & \texttt{jtjob1.card} & \texttt{jtjob2.card} & \texttt{jtjob3.card} \\
 \texttt{k0s} & \texttt{k0s.card} & \texttt{k0s.card} & --- & \texttt{k0s.card} \\\hline
-\end{tabular}
+\end{tabular}}
 \caption{The cards of the programs in the chains of the test suite (files in \texttt{test/\allowbreak{}cards}).}
 \label{tab:cardsbychain}
 \end{table}
@@ -1706,63 +1762,14 @@ is responsible for its content. Statements of the assistant were not accepted wi
 (a debugger session, a minimal program or a test). They were wrong in some cases, e.g.\ a description of a change
 that mentioned code that was not in the change, a commit placed on the wrong branch, and an overlooked second
 byte order problem in the calibration constants (Section~\ref{sec:calfiles}); these were found by review
-and by the tests. The following problems were debugged with the help of AI; most of them are old code that
-depends on the machine, the compiler or the byte order, and the bugs would have been difficult to see
-without a debugger and a systematic comparison.
-\begin{description}
-\item[Floating point exceptions and different compilers.] The old code divides by zero and produces NaN in a
-number of places. It worked with the old compilers because their results were never trapped or because they
-differ from the modern ones: Intel \texttt{MAX(0,NaN)} returns the NaN and made the Jacobi iteration of
-\texttt{PXDIAM} endless; fused multiply-add of the NVIDIA compiler turned a difference of equal squares into a
-small negative number and the square root in \texttt{JELOSS} into a NaN, and the tracking loop did not end; the
-NVIDIA compiler treats denormals as zero while the BOS library compares bit patterns kept in real variables
-(\texttt{NOTLOW}), so that the memory of the event bank ran out; the preprocessor of the NVIDIA compiler
-breaks \texttt{\#} in Hollerith constants. The compiler flags and small changes of the sources were the result.
-Intel and NVIDIA also differ in the use of \texttt{ENTRY} dummy arguments, the \texttt{ISNAN} extension,
-formatted output of real values with integer edit descriptors and the unit used by the HIGZ PostScript output.
-\item[The event display.] The numbers around the calorimeter and the statistics panel were lost, because an early
-\texttt{RETURN} was left in \texttt{HEMSYM} and the decoding of the packed stroke font used an
-\texttt{EQUIVALENCE} that works only on big-endian machines. The text routine of the PLOT10 emulation
-unpacked the last, partial word of the strings in the wrong order on little-endian machines (axis captions,
-units, dates). Both were found by comparing the pictures with the historic displays; the display tests check the
-colours and the presence of the calorimeter numbers.
-\item[A crash of h2root on 64-bit machines.] The converter \texttt{h2root} of ROOT 6.40.04 crashed in about seven
-of eight runs. The 64-bit address of the ntuple buffer was passed to Fortran as a 32-bit integer, and the offset
-inside the HBOOK store was wrong whenever the upper bits of the address were set, which happens for most
-position independent executables. A reproducer with HBOOK files written by CERNLIB was prepared, the bug was
-reported and has been fixed in ROOT~\cite{ROOT:hbookfix}; the software now uses the corrected sources.
-\item[A bug of the Apple linker.] On macOS the programs failed with segmentation faults and bus errors. The linker
-merges the common symbols (the Fortran \texttt{COMMON} blocks) comparing only the lower 16 bits of their sizes, so
-that a block larger than 64~KiB gets the size of a small declaration from another object or from CERNLIB.
-A minimal reproducer in C and Fortran was written and the bug was reported to Apple. The software uses a
-\texttt{BLOCK DATA} unit for each large block, which is compiled only on Apple systems.
-\item[Calibration constants that were not applied.] Section~\ref{sec:calfiles}: on little-endian machines the
-routine \texttt{KLREAD} skipped all records of the calibration files because of the byte order of the bank
-names, and the muon constants needed a correction for integers overlaid on pairs of half-words. The reason
-for the missing muon chambers in the display and the warnings of the muon analysis was found in this way. It was
-also found that the muon system simulation was never available in the sources (its routines are dummies in all versions); a toy simulation
-was written to test the muon analysis, which then showed that the error matrix of the muon track fit was never inverted (the arguments of
-\texttt{SYMIN4} were forwarded in the wrong order by the port of 1999, Section~\ref{sec:calfiles}).
-\item[Real data on little-endian machines.] The banks of the real data mix 32-bit words and pairs of 16-bit half-words, whose order is that of
-the big-endian machines that wrote them. The run number, the date, the beam energy and the field of \texttt{HEAD}, the raw lead glass and muon banks,
-the block map of the clusters and the jet chamber bank \texttt{JETC} were read from the wrong half-words, which disabled the lead glass analysis of the
-raw data, gave wrong cluster energies and prevented the pattern recognition of raw events; \texttt{HEADFX} now puts the half-words in the order of the
-host. A missing declaration in \texttt{TPCNST} made the cluster energies depend on the memory layout. These were found by comparing the output of
-\texttt{superv} bank by bank with the tapes and with an emulated big-endian machine (Section~\ref{sec:validation}).
-\item[Pattern recognition.] The pattern recognition redone for raw events found less than half of the tracks of the tapes. The cause was a loop in
-\texttt{PATROL} that the port of 1999 had changed so that only the first unused hit of a cell was tried; with the correction and the conditions of the
-original reduction (the calibration of that date and the limits of that time, the cards \texttt{CALDATE} and \texttt{REPATR}), the tracks of the tapes
-of 1984 and 1986 are reproduced (Section~\ref{sec:patrol}).
-\item[Sequence numbers.] Digits in the columns 73--80 had become part of statements with the unlimited line length: in \texttt{JFETCH} an
-undefined variable dropped the stagger of the wires, and in \texttt{TAGNEB} an index crashed the display on events with tagger hits.
-\item[Catalogue of the tape files.] The scan of all 2863 files of the record (Section~\ref{sec:catalogue}) needed the checks of damaged banks in the
-routines of \texttt{fptobos} and showed that the run table of the program was too small.
-\item[Build system and continuous integration.] Changed behaviour of newer CMake versions (the policy
-CMP0219 for macro arguments), warnings of the macOS linker about the deployment target, the trust of
-Homebrew taps, the restoration of caches that did not contain the X server, the missing check of failed or
-skipped tests in the workflows, the reuse of one build directory by different compilers
-(Section~\ref{sec:build}) and the 32-bit and aarch64 builds.
-\end{description}
+and by the tests. Most of the bugs of Section~\ref{sec:bugs} were debugged with the help of AI: the calibration constants that were not applied,
+the half-words of the banks of the real data, the pattern recognition, the muon track fit, the lead glass, the event display, the problems shown by the
+Intel and NVIDIA compilers, the Apple linker and \texttt{h2root}. Most of them are old code that depends on the machine, the compiler or the byte order,
+and they would have been difficult to see without a debugger and a systematic comparison: with the tapes, with an emulated big-endian machine
+(Section~\ref{sec:validation}) and with the historic pictures of the display. Reproducers were written for the bugs of the tools and reported to their
+developers. The assistant also helped with the build system and the continuous integration (Section~\ref{sec:build}): the adaptation to the changed behaviour of newer CMake versions
+(the policy CMP0219 for the arguments of macros), the warnings of the macOS linker about the deployment target, the trust of the Homebrew taps, the restoration of the caches of the workflows
+that did not contain the X server, the missing check of failed or skipped tests in the workflows, the reuse of one build directory by different compilers, and the 32-bit and aarch64 builds.
 The assistant was also used to write and update the descriptions of the changes, the instructions for the
 developers (\texttt{AGENTS.md}) and the text of this section; the facts quoted here can be checked in the
 history of the repository and in these files.
@@ -1770,50 +1777,50 @@ history of the repository and in these files.
 \section{Status of the tasks and open issues}
 \label{sec:status}
 
-The tasks that the original Note 103~\cite{JCN:103} listed as remaining, and that are done:
+\subsection{Goals of the earlier preservation work}
+The original Note 103~\cite{JCN:103} listed the following tasks as remaining. All of them are done:
 \begin{itemize}
-\item The raw JADE data in the FPACK format can be read: they are converted into BOS banks with \texttt{fptobos} (Section~\ref{sec:fptobos}).
-\item The calibration files are available in the binary format that fits the byte order of the host, and the calibration constants are applied
-(Section~\ref{sec:calfiles}).
-\item The JADE events are written into HBOOK ntuples with \texttt{jtjob}, which was used for the analysis of Ref.~\cite{Verbytskyi:2019zhh}, and the
-ntuples are converted to ROOT files.
-\item Monte Carlo events of the modern generators can be simulated with the JADE detector simulation (Section~\ref{sec:convert}).
-\item The software is built and tested on current platforms with several Fortran compilers (Sections~\ref{sec:build} and~\ref{sec:tests}).
-\item The data and the documentation are stored at MPCDF and published on the CERN Open Data Portal (Section~\ref{sec:opendata}).
+\item Reading the raw JADE data in the FPACK format: the files are converted into BOS banks with \texttt{fptobos} (Section~\ref{sec:fptobos}).
+\item Calibration files in the binary format of the host, with the constants applied (Section~\ref{sec:calfiles}).
+\item Ntuples of the JADE events: they are written with \texttt{jtjob}, as used for the analysis of Ref.~\cite{Verbytskyi:2019zhh}, and converted to ROOT files.
+\item Simulation of the events of modern Monte Carlo generators with the JADE detector simulation (Section~\ref{sec:convert}).
+\item Building and testing the software on current platforms with several Fortran compilers (Sections~\ref{sec:build} and~\ref{sec:tests}).
+\item Storage of the data and the documentation at MPCDF and their publication on the CERN Open Data Portal (Section~\ref{sec:opendata}).
 \end{itemize}
-Done in 2026, beyond these tasks:
+
+\subsection{Done in 2026}
+Beyond these tasks:
 \begin{itemize}
-\item The real data are reconstructed correctly on little-endian machines: the half-words of the banks of the tapes are put in the order of the host, and the
-reconstruction gives the same result as on a big-endian machine (Section~\ref{sec:validation}).
+\item The real data are reconstructed correctly on little-endian machines, with the same result as on a big-endian machine (Section~\ref{sec:validation}).
 \item The pattern recognition of the tapes of 1984 and 1986 is reproduced with the conditions of the original reduction (Section~\ref{sec:patrol}).
+\item The bugs of Section~\ref{sec:bugs} were found and corrected.
 \item The content of all files of the tapes is catalogued (Section~\ref{sec:catalogue}).
-\item The muon analysis works, and a toy simulation of the muon chambers makes it possible to use it for the Monte Carlo (Section~\ref{sec:calfiles}).
+\item The muon analysis works, and a toy simulation of the muon chambers can be used to test it with the Monte Carlo (Section~\ref{sec:muon}).
+\item Examples of the analysis of the data, with ntuples and directly in Fortran and C++, are part of the repository (Section~\ref{sec:analysis}).
 \end{itemize}
 
-What is open:
+\subsection{Open issues}
+\begin{description}
+\item[Open.] The simulation of the muon chambers. The original simulation was never available in the preserved sources (\texttt{MURTNE}, \texttt{MUORDR} and \texttt{MUCONM}
+are dummies in all versions); the toy simulation makes hits only from the true muons, without multiple scattering and energy loss, and is no substitute for it. This matters
+only for analyses that use the muon chambers.
+\item[Minor.]\mbox{}
 \begin{itemize}
-\item The simulation of the muon chambers: the original simulation was never available in the preserved sources (the routines \texttt{MURTNE}, \texttt{MUORDR} and
-\texttt{MUCONM} are dummies in all versions); the toy simulation makes hits only from the true muons, without multiple scattering and energy loss, and is not a substitute for it in an analysis.
-\item The calibration: the constants of some periods of the original processing are not in the calibration files, so that the conditions of the original reduction have to be
-restored with \texttt{CALDATE}, and one run period table of 1985 is not reproduced; the half-word banks \texttt{LGST}, \texttt{SPTG} and \texttt{TAGF} are empty for the test data and
+\item The calibration constants of some periods of the original processing are not in the calibration files, so that the conditions of the original reduction have to be
+restored with the card \texttt{CALDATE}; one run period table of 1985 is not reproduced. The half-word banks \texttt{LGST}, \texttt{SPTG} and \texttt{TAGF} are empty in the test data and
 could not be checked.
-\item The pattern recognition: with the conditions of the original reduction a few per cent of the events of 1984 (about 1\,\% of 1986) still differ from the tape,
-mostly by one hit; probably the floating point arithmetic of the IBM machines at the cuts, which was not studied.
-\item The lead glass: the cluster energies of the reconstruction are about 4\,\% below those of the tape (1.356 against 1.414~GeV per event in the compared sample),
-because the tape was corrected with an earlier version of \texttt{LGECOR} (Section~\ref{sec:validation}); the version of 21.12.1987 in the sources comes within 0.5\,\%, but the exact
-version of the original reduction was not found.
-\item The number of distinct events on the tapes: the tapes hold different selections of the same runs, and an exact count needs a comparison of the event numbers of all files.
-\item The event display: the pink dashed segments along the tracks (the tracks are drawn as plain blue lines), two of the three letters of every axis triad (only one
-letter is drawn: ``X'' in the R-$\phi$ triad, ``Z'' next to the insets) and the label of the electron curve of the small dE/dx plot are not reproduced
-(Section~\ref{sec:display}).
-\item The dataset of the open data portal has no DOI yet (Section~\ref{sec:access}).
+\item With the conditions of the original reduction a few per cent of the events of 1984 (about 1\,\% of 1986) still differ from the tape in the pattern recognition,
+mostly by one hit; probably the floating point arithmetic of the IBM machines at the cuts.
+\item The number of distinct events on the tapes is known only within limits: the tapes hold different selections of the same runs, and an exact count needs a
+comparison of the event numbers of all files.
+\item The event display lacks the pink dashed segments along the tracks, two of the three letters of the axis triads and one label of the small dE/dx plot (Section~\ref{sec:display}).
 \end{itemize}
-
-Obsolete, and not planned to be done:
-\begin{itemize}
-\item The PowerPC platforms (rows F and G of Table~\ref{tab:status}) were not tested again after 2016; the big-endian tests are now made on s390x (row R).
-\item The virtual machine of 2016 on the CERN Open Data Portal is not updated; the container images replace it (Section~\ref{sec:environment}).
-\end{itemize}
+\item[Understood, not an issue of the port.] The cluster energies of the lead glass are about 4\,\% below those of the tape, because the tape was corrected with an earlier version of the
+energy correction \texttt{LGECOR}; the version of 21.12.1987 in the sources comes within 0.5\,\%, but the exact version of the original reduction was not found (Section~\ref{sec:validation}).
+\item[Not a software issue.] The dataset of the open data portal has no DOI yet (Section~\ref{sec:access}).
+\item[Obsolete, not planned.] The PowerPC platforms (rows 3.3 and 3.4 of Table~\ref{tab:status}) were not tested again after 2016, the big-endian tests are made on s390x (row 4.7);
+the virtual machine of 2016 on the CERN Open Data Portal is not updated, the container images replace it (Section~\ref{sec:environment}).
+\end{description}
 
 \section{Summary and conclusions}
 The data, the software and the documentation of the JADE experiment are preserved at the Level~4 of the DPHEP classification and are open: the raw data and the documentation are on the CERN Open Data Portal, and the software is developed publicly on GitHub. The software was ported from the IBM AIX systems

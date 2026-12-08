@@ -42,8 +42,10 @@ static std::string title_of(const std::string& dir, const std::pair<std::string,
 
 static void mass(const std::string& dir, const std::string& out, const Samples& S, const std::string& suffix) {
     const int ns = S.size();
-    TCanvas c(("kmass" + suffix).c_str(), "kmass", 367 * ns, 330);
-    c.Divide(ns, 1);
+    // the real data and Pythia8 (no suffix) one above the other, the lepton samples side by side
+    const bool vert = suffix.empty();
+    TCanvas c(("kmass" + suffix).c_str(), "kmass", vert ? 600 : 367 * ns, vert ? 400 * ns : 330);
+    if (vert) c.Divide(1, ns); else c.Divide(ns, 1);
     std::vector<TH1D*> hs;
     for (int i = 0; i < ns; i++) {
         c.cd(i + 1);
