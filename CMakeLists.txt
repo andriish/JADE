@@ -41,6 +41,23 @@ set(JADE_VERSION_PATCH 0)
 project(JADE VERSION ${JADE_VERSION_MAJOR}.${JADE_VERSION_MINOR}.${JADE_VERSION_PATCH} LANGUAGES Fortran C CXX)
 include(GNUInstallDirs)
 
+# No PIE executables: CERNLIB (LOCB/LOCF) and the BOS memory need the data of the programs below 4 GB, and a PIE
+# executable is loaded at a high address ("LOCB/LOCF: address ... exceeds the 32 bit address space"). The parts set
+# POSITION_INDEPENDENT_CODE FALSE; with the policy CMP0083 and check_pie_supported() CMake links these executables
+# with -no-pie, also with the compilers that make PIE executables by default (Debian, Ubuntu, ...). A -pie given by the
+# build flags of a distribution after -no-pie (Fedora RPM: redhat-hardened-ld) still wins: there undefine
+# _hardened_build.
+if(POLICY CMP0083)
+  cmake_policy(SET CMP0083 NEW)
+  include(CheckPIESupported)
+  check_pie_supported(OUTPUT_VARIABLE JADE_PIE_OUTPUT LANGUAGES C CXX Fortran)
+  foreach(JADE_L Fortran C CXX)
+    if(NOT CMAKE_${JADE_L}_LINK_NO_PIE_SUPPORTED)
+      message(STATUS "JADE: the ${JADE_L} linker has no option against PIE executables")
+    endif()
+  endforeach()
+endif()
+
 # the byte order of the host (the calibration files of jadesoft, the byte swapping of the tests): in JADEConfig.cmake
 include(TestBigEndian)
 if(DEFINED CMAKE_C_BYTE_ORDER)
