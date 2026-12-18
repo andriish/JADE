@@ -90,10 +90,11 @@ archived JADE data and of simulated events.
  ``/usr/share/JADE/cmake/JADEConfig.cmake`` and the test suite and the examples in ``/usr/share/JADE``.
 
  Check the installation. The first command prints the luminosity of all runs; the second runs the test suite on the installed software (the Monte Carlo tests need ``pythia8-devel``):
-    ```
-    cp /usr/share/JADESOFT/lumi.dat . && echo "1 30397" | taklumi
-    cmake -S /usr/share/JADE/test -B jadetest && cmake --build jadetest && (cd jadetest && ctest)
-    ```
+
+ ```
+ cp /usr/share/JADESOFT/lumi.dat . && echo "1 30397" | taklumi
+ cmake -S /usr/share/JADE/test -B jadetest && cmake --build jadetest && (cd jadetest && ctest)
+ ```
 
 #### macOS: Homebrew tap andriish/jade
 
@@ -167,17 +168,19 @@ archived JADE data and of simulated events.
  ``examples/root_analysis`` (``fptobos`` -> ``superv`` -> ``ze4v`` -> ``jzread`` -> ``jtjob`` -> ``jade_h2root`` -> a ROOT analysis of the thrust and the energies).
  They are installed with the software (``/usr/share/JADE/examples`` on Fedora and CentOS Stream, ``$(brew --prefix jade)/share/JADE/examples`` on macOS). Copy one as the start of
  your analysis and build it against the installed software, e.g. the ROOT one on Fedora and CentOS Stream:
-    ```
-    cp -r /usr/share/JADE/examples myanalysis
-    cmake -S myanalysis/root_analysis -B build -DJADE_EXAMPLE_DATA=<directory with the tapes>
-    cmake --build build && ctest --test-dir build      # the results are in build/run (ctest --test-dir needs CMake 3.20 or higher)
-    ```
+
+ ```
+ cp -r /usr/share/JADE/examples myanalysis
+ cmake -S myanalysis/root_analysis -B build -DJADE_EXAMPLE_DATA=<directory with the tapes>
+ cmake --build build && ctest --test-dir build      # the results are in build/run (ctest --test-dir needs CMake 3.20 or higher)
+ ```
  and on macOS:
-    ```
-    cp -r $(brew --prefix jade)/share/JADE/examples myanalysis
-    cmake -S myanalysis/root_analysis -B build -DCMAKE_PREFIX_PATH=$(brew --prefix jade) -DJADE_EXAMPLE_DATA=<directory with the tapes>
-    cmake --build build && ctest --test-dir build      # the results are in build/run
-    ```
+
+ ```
+ cp -r $(brew --prefix jade)/share/JADE/examples myanalysis
+ cmake -S myanalysis/root_analysis -B build -DCMAKE_PREFIX_PATH=$(brew --prefix jade) -DJADE_EXAMPLE_DATA=<directory with the tapes>
+ cmake --build build && ctest --test-dir build      # the results are in build/run
+ ```
  Without ``JADE_EXAMPLE_DATA`` the examples use the small sample tape of the installed test project. More examples are the steering cards and scripts of the test suite
  (``test/cards`` and ``test/src`` in the repository, installed to ``share/JADE/test``), which run the complete chains for real data and for simulated events
  (Pythia8 -> ``convert_hepmc_to_jade`` -> ``mcjade`` -> ``superv``).
@@ -346,36 +349,36 @@ archived JADE data and of simulated events.
 
    - For CentOS Stream 9 and 10 the dependencies are in the default, CRB and EPEL repositories,
      and CERNLIB is in the COPR repository ``averbyts/JADE`` (this is what the CI images do, see ``Dockerfile_centos9x86_64_gnu`` and ``Dockerfile_centos10x86_64_gnu``)
-    ```
-    yum -y install epel-release dnf-plugins-core
-    dnf config-manager --set-enabled crb
-    yum -y install  gcc gcc-c++ gcc-gfortran make git which cmake cmake-data cmake-filesystem
-    yum -y install  HepMC3*
-    yum -y install  lapack-static  lapack-devel lapack  gengetopt  blas-devel blas atlas-devel atlas  openblas-devel openblas openblas-serial64 openblas-threads  --skip-broken
-    yum -y install  libX11-devel libX11  libXmu-devel libXmu libXau-devel libXau libXcursor-devel
-    yum -y install  libXcursor  libSM-devel libSM libICE libICE-devel libXext-devel libXext
-    yum -y install  libXt-devel motif-devel --skip-broken
-    yum -y install  root-*6* --exclude=*doc* --exclude=*debug* --skip-broken
-    dnf -y copr enable averbyts/JADE
-    yum -y install  cernlib*
-    yum -y install  python3 sqlite     # manage_jade_data of the data catalogue (datacatalog/)
-    ```
+     ```
+     yum -y install epel-release dnf-plugins-core
+     dnf config-manager --set-enabled crb
+     yum -y install  gcc gcc-c++ gcc-gfortran make git which cmake cmake-data cmake-filesystem
+     yum -y install  HepMC3*
+     yum -y install  lapack-static  lapack-devel lapack  gengetopt  blas-devel blas atlas-devel atlas  openblas-devel openblas openblas-serial64 openblas-threads  --skip-broken
+     yum -y install  libX11-devel libX11  libXmu-devel libXmu libXau-devel libXau libXcursor-devel
+     yum -y install  libXcursor  libSM-devel libSM libICE libICE-devel libXext-devel libXext
+     yum -y install  libXt-devel motif-devel --skip-broken
+     yum -y install  root-*6* --exclude=*doc* --exclude=*debug* --skip-broken
+     dnf -y copr enable averbyts/JADE
+     yum -y install  cernlib*
+     yum -y install  python3 sqlite     # manage_jade_data of the data catalogue (datacatalog/)
+     ```
    - For MacOSX the XCode and homebrew should be installed (see above). Most dependencies are in the homebrew default repository,
      ``cernlib`` and ``hepmc3`` come from the Homebrew tap ``andriish/jade`` (https://github.com/andriish/homebrew-jade):
-    ```
-    xcode-select --install
-    brew install coreutils gcc cmake gengetopt wget root openmotif libx11
-    brew install --cask xquartz
-    brew install python sqlite     # manage_jade_data of the data catalogue (datacatalog/); the sqlite3 program is also part of macOS
-    brew tap andriish/jade
-    brew install andriish/jade/cernlib andriish/jade/hepmc3
-    ```
+     ```
+     xcode-select --install
+     brew install coreutils gcc cmake gengetopt wget root openmotif libx11
+     brew install --cask xquartz
+     brew install python sqlite     # manage_jade_data of the data catalogue (datacatalog/); the sqlite3 program is also part of macOS
+     brew tap andriish/jade
+     brew install andriish/jade/cernlib andriish/jade/hepmc3
+     ```
      The last command uses the prebuilt bottles for Apple Silicon (otherwise Homebrew builds from source). Use ``--toolchain=GNU-N`` with the major
      version of the installed ``gcc``, the plain ``GNU`` toolchain does not set the compilers on macOS. The version and the build are:
-    ```
-    GCCV=$(brew list --versions gcc | awk '{print int($2)}')
-    sh jadeinstall.sh --toolchain=GNU-$GCCV
-    ```
+     ```
+     GCCV=$(brew list --versions gcc | awk '{print int($2)}')
+     sh jadeinstall.sh --toolchain=GNU-$GCCV
+     ```
      ROOT and Motif (``openmotif``, needed only for the event display ``jadez``) are installed by the first command.
      The git and LAPACK should be preinstalled on the newest MacOS.
      Pythia8 (``brew install pythia``) is only needed for the tests, see "Testing". Run the build command from the cloned repository (see "Building").
