@@ -195,16 +195,17 @@ archived JADE data and of simulated events.
  ``jadez`` reads BOS files, not the FPACK tape files of the Open Data portal, so a tape file is first converted with ``fptobos``. The display reads its
  input, the calibration file ``F11LHO.AUPDAT1`` and the help file ``F22BOW.HELP.DATASET`` from the working directory. With the packages installed
  (``JADESOFT=/usr/share/JADESOFT`` on Fedora and CentOS Stream, ``JADESOFT=$(brew --prefix jade)/share/JADESOFT`` on macOS):
-    ```
-    mkdir display && cd display
-    JADESOFT=/usr/share/JADESOFT
-    cp $JADESOFT/F22BOW.HELP.DATASET .
-    cp $JADESOFT/cal/aupdat1.b F11LHO.AUPDAT1
-    ln -s /path/to/JAD073/file006 tape            # fptobos reads the name of the tape in 52 characters: use a short link
-    printf '         1   1000000         0         0         0         0         1\ntape\nfile006.bos\n' > fptobos.card
-    GFORTRAN_CONVERT_UNIT=native fptobos < fptobos.card
-    GFORTRAN_CONVERT_UNIT='big_endian;native:2' jadez
-    ```
+
+ ```
+ mkdir display && cd display
+ JADESOFT=/usr/share/JADESOFT
+ cp $JADESOFT/F22BOW.HELP.DATASET .
+ cp $JADESOFT/cal/aupdat1.b F11LHO.AUPDAT1
+ ln -s /path/to/JAD073/file006 tape            # fptobos reads the name of the tape in 52 characters: use a short link
+ printf '         1   1000000         0         0         0         0         1\ntape\nfile006.bos\n' > fptobos.card
+ GFORTRAN_CONVERT_UNIT=native fptobos < fptobos.card
+ GFORTRAN_CONVERT_UNIT='big_endian;native:2' jadez
+ ```
  The first field of the card of ``fptobos`` (``1``) swaps the bytes of the words of the tape, which is right for a little-endian machine (x86_64, aarch64, Apple Silicon);
  on a big-endian machine (s390x) use ``0``. The second and the third line of the card are the tape and the BOS file to write; the number ``1000000`` is the maximum number of records.
 
