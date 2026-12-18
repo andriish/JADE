@@ -1,5 +1,6 @@
 # JADE
-This is a repository with software of JADE experiment.
+Software of the JADE experiment at PETRA (DESY): the reconstruction, the detector simulation and the tools for the analysis of the
+archived JADE data and of simulated events.
 
 ## Contents
 
@@ -8,12 +9,14 @@ This is a repository with software of JADE experiment.
    - [Installing from pre-built packages (recommended)](#installing-from-pre-built-packages-recommended)
      - [Fedora and CentOS Stream: COPR repository](#fedora-and-centos-stream-copr-repository)
      - [macOS: Homebrew tap andriish/jade](#macos-homebrew-tap-andriishjade)
-   - [Using the software in official containers](#using-the-software-in-official-containers)
+     - [After the installation](#after-the-installation)
+   - [Using the software in a container](#using-the-software-in-a-container)
    - [Developing an analysis](#developing-an-analysis)
    - [Event display](#event-display)
    - [Data catalogue of the tapes](#data-catalogue-of-the-tapes)
  - [Part 2: Development of the JADE software](#part-2-development-of-the-jade-software)
    - [What is needed to build the software](#what-is-needed-to-build-the-software)
+   - [Compiling in official containers](#compiling-jade-software-in-official-containers)
    - [Building natively](#building-jade-software-natively)
      - [Supported platforms and toolchains](#supported-platforms-and-toolchains)
      - [Installing the dependencies](#installing-the-dependencies)
@@ -26,34 +29,44 @@ This is a repository with software of JADE experiment.
 
 ### What the JADE software is
 
- The JADE software is the software of the JADE experiment at PETRA (DESY), legacy Fortran 77 with some C and C++, revived for modern
- systems. It processes the archived JADE data (the data tapes of the CERN Open Data portal) and simulated events: it converts the raw
- data tapes to BOS (``fptobos``), converts the events of modern generators such as Pythia8 to the JADE format (``convert``), simulates the
- detector (``mcjade``), reconstructs the events (``superv``) and writes ntuples (``jtjob``, ``jzread``, ``jade_h2root``); it has the event display
- ``jadez``, the catalogue of the data tapes and a test suite whose chains are also examples of use. All this is the **core software**,
- which is in this repository.
+ The JADE software is the software of the JADE experiment at PETRA (DESY): legacy Fortran 77 with some C and C++, revived for
+ modern systems. It processes the archived JADE data (the data tapes of the CERN Open Data portal) and simulated events:
+ - ``fptobos`` converts the raw data tapes to BOS;
+ - ``convert_hepmc_to_jade`` converts the events of modern generators, e.g. Pythia8, to the JADE format;
+ - ``mcjade`` simulates the detector and ``superv`` reconstructs the events;
+ - ``jtjob``, ``jzread`` and ``jade_h2root`` write the ntuples (HBOOK, converted to ROOT);
+ - ``jadez`` is the event display, ``manage_jade_data`` the catalogue of the data tapes, and the test suite runs the
+   complete chains, which makes it a set of examples as well.
 
- What the user writes on top of it, the programs and the scripts that analyse the ntuples or the reconstructed events, is the **user analysis**.
- It is developed by the user, outside of this repository, with the installed core software (``find_package(JADE)``); the repository provides working examples.
+ All this is the **core software**, which is in this repository. The programs and scripts that you write to analyse the ntuples or
+ the reconstructed events are the **user analysis**: they are developed outside of this repository, on top of the installed core software
+ (``find_package(JADE)``); the repository provides working examples to start from.
 
- Two ways of working follow from this:
- - **to use the software and to develop an analysis (this part):** install the core software from the pre-built packages (recommended) or
-   use an official container, then write the analysis starting from the examples;
- - **to develop the JADE software itself (part 2):** build it from the sources, test it and change it.
+ Documentation: the JADE Computing Notes (scanned, in ``doc/`` and on the CERN Open Data portal) and, for the software, the Note 103
+ "A Guide to the Resurrected JADE Data and Software".
+
+ There are two ways of working with the software:
+ - **using it and developing an analysis (part 1):** install the core software from the pre-built packages (recommended; this works in a container as well),
+   then write the analysis starting from the examples;
+ - **developing the JADE software itself (part 2):** build it from the sources, test it and change it.
 
 ### Installing from pre-built packages (recommended)
 
- **This is the recommended way to get the core JADE software.** The standard processing of the JADE data and of the simulated
- events (conversion of the tapes, Monte Carlo, reconstruction, ntuples, event display) needs no compilation: the programs, the
- data files, the libraries and the CMake configuration are installed from pre-built binary packages (a snapshot of the ``master``
- branch). Building from the sources (see "Part 2: Development of the JADE software") is only needed for a platform without
- packages or for changes of the core software itself.
+ **This is the recommended way to get the core software.** The standard processing of the data and of the simulated events (conversion of the
+ tapes, Monte Carlo, reconstruction, ntuples, event display) needs no compilation: the programs, the data files, the libraries and the CMake
+ configuration come in pre-built packages, a snapshot of the ``master`` branch (the Homebrew formula pins one commit, so it can be a little behind ``master``).
+ Building from the sources is only needed for a platform without packages or to change the core software (part 2).
+ The packages are built for:
+
+| Platform | Architectures | Source |
+|---|---|---|
+| Fedora 45 | ``x86_64``, ``i686``, ``aarch64``, ``s390x`` (big-endian) | COPR ``averbyts/JADE`` (RPM) |
+| CentOS Stream / EPEL 9 and 10 | ``x86_64`` | COPR ``averbyts/JADE`` (RPM) |
+| macOS 27 | Apple Silicon (``arm64``) | Homebrew tap ``andriish/jade`` (bottles) |
 
 #### Fedora and CentOS Stream: COPR repository
 
- The COPR repository ``averbyts/JADE`` (https://copr.fedorainfracloud.org/coprs/averbyts/JADE/) has the RPM packages
- ``JADE`` and ``JADE-devel`` (built from ``JADE.spec`` of the ``JADE`` branch of https://github.com/andriish/HEPrpms)
- and ``cernlib``, for Fedora 45 (``x86_64``, ``i686``, ``aarch64``, ``s390x``) and for CentOS Stream / EPEL 9 and 10 (``x86_64``).
+ The COPR repository ``averbyts/JADE`` (https://copr.fedorainfracloud.org/coprs/averbyts/JADE/) has the RPM packages ``JADE``, ``JADE-devel`` and ``cernlib``.
  The other dependencies (ROOT, HepMC3, Motif, ...) come from the distribution (on CentOS Stream from EPEL and CRB).
 
  - Fedora 45:
@@ -61,7 +74,7 @@ This is a repository with software of JADE experiment.
     sudo dnf -y install dnf-plugins-core
     sudo dnf -y copr enable averbyts/JADE
     sudo dnf -y install JADE          # the programs and their data files
-    sudo dnf -y install JADE-devel    # optional: static libraries, CMake configuration, test suite and examples
+    sudo dnf -y install JADE-devel    # static libraries, CMake configuration, test suite and examples: needed to develop an analysis
     ```
  - CentOS Stream 9 and 10:
     ```
@@ -71,35 +84,24 @@ This is a repository with software of JADE experiment.
     sudo dnf -y install JADE JADE-devel
     ```
 
- The packages install:
- - the programs into ``/usr/bin``: ``superv``, ``mcjade``, ``jadez``, ``fptobos``, ``unpjad``,
-   ``convert_hepmc_to_jade``, ``ze4v``, ``jzread``, ``jtjob``, ``jade_h2root``, ``jadedatainfo``, ``manage_jade_data``, the generators, ...;
- - the calibration files, the luminosity table and the other data files into ``/usr/share/JADESOFT``;
- - with ``JADE-devel``: the static libraries in ``/usr/lib64`` (``/usr/lib`` on ``i686``), the CMake configuration
-   ``/usr/share/JADE/cmake/JADEConfig.cmake`` (``find_package(JADE)``) and the test suite and examples in ``/usr/share/JADE``.
-   The test suite runs on the installed software (the Monte Carlo tests need ``pythia8-devel``) with
+ The packages install the programs into ``/usr/bin`` (``superv``, ``mcjade``, ``jadez``, ``fptobos``, ``unpjad``, ``convert_hepmc_to_jade``, ``ze4v``, ``jzread``,
+ ``jtjob``, ``jade_h2root``, ``jadedatainfo``, ``manage_jade_data``, the generators, ...) and the calibration files, the luminosity table and the other data files
+ into ``/usr/share/JADESOFT``. ``JADE-devel`` adds the static libraries (``/usr/lib64``, ``/usr/lib`` on ``i686``), the CMake configuration
+ ``/usr/share/JADE/cmake/JADEConfig.cmake`` and the test suite and the examples in ``/usr/share/JADE``.
+
+ Check the installation. The first command prints the luminosity of all runs; the second runs the test suite on the installed software (the Monte Carlo tests need ``pythia8-devel``):
     ```
+    cp /usr/share/JADESOFT/lumi.dat . && echo "1 30397" | taklumi
     cmake -S /usr/share/JADE/test -B jadetest && cmake --build jadetest && (cd jadetest && ctest)
     ```
 
- Quick check (the luminosity of all runs is printed):
-    ```
-    cp /usr/share/JADESOFT/lumi.dat . && echo "1 30397" | taklumi
-    ```
-
- The binary data files of JADE are big-endian: run the programs with the byte order settings
- used by the test suite, e.g. ``GFORTRAN_CONVERT_UNIT='big_endian;native:2' superv < card``.
- For the analysis of the data and of the simulated events with the installed software see "Developing an analysis".
-
 #### macOS: Homebrew tap andriish/jade
 
- For macOS on Apple Silicon there is a Homebrew tap, [andriish/homebrew-jade](https://github.com/andriish/homebrew-jade), with the
- formulae ``jade`` (the JADE software), ``cernlib`` and ``hepmc3`` and bottles (pre-built packages) on GitHub Packages
- (``ghcr.io/andriish/jade/...``, built by the workflow of the tap). The other dependencies (``gcc``, ``root``, ``openmotif``,
- ``python@3.14``, ...) come from homebrew-core.
+ For macOS on Apple Silicon there is a Homebrew tap, [andriish/homebrew-jade](https://github.com/andriish/homebrew-jade), with the formulae ``jade``
+ (the JADE software), ``cernlib`` and ``hepmc3``. The bottles (pre-built packages) are on GitHub Packages (``ghcr.io/andriish/jade/...``) and are built by the workflow
+ of the tap. The other dependencies (``gcc``, ``root``, ``openmotif``, ``python@3.14``, ...) come from homebrew-core.
 
- - Prerequisites: the command line tools of Xcode and [Homebrew](https://brew.sh) in its standard place ``/opt/homebrew``
-   (skip the commands that are already done):
+ - Prerequisites: the command line tools of Xcode and [Homebrew](https://brew.sh) in its standard place ``/opt/homebrew`` (skip what is already done):
     ```
     xcode-select --install
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -113,9 +115,11 @@ This is a repository with software of JADE experiment.
     ```
     brew install --cask xquartz
     ```
- - Quick check (the luminosity of all runs is printed):
+ - Check the installation. The first command prints the luminosity of all runs; the second runs the test suite on the installed software (the Monte Carlo tests need Pythia8):
     ```
     cp $(brew --prefix jade)/share/JADESOFT/lumi.dat . && echo "1 30397" | taklumi
+    brew install pythia
+    cmake -S $(brew --prefix jade)/share/JADE/test -B jadetest -DCMAKE_PREFIX_PATH=$(brew --prefix jade) && cmake --build jadetest && (cd jadetest && ctest)
     ```
  - Update and removal:
     ```
@@ -123,46 +127,130 @@ This is a repository with software of JADE experiment.
     brew uninstall jade hepmc3 cernlib
     ```
 
- The bottles are built on the newest macOS of GitHub (macOS 27, Apple Silicon); on another macOS version, or on an Intel Mac,
- Homebrew builds the formulae from source (on the GitHub machines cernlib takes about 15 minutes, hepmc3 one minute and jade
- about 10 minutes, plus the installation of ``gcc`` and ``root`` if they are missing).
+ The formulae install the programs into ``$(brew --prefix)/bin``, the data files into ``$(brew --prefix jade)/share/JADESOFT``, and the static libraries, the CMake
+ configuration (``$(brew --prefix jade)/share/JADE/cmake/JADEConfig.cmake``; use ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``), the test suite and the examples
+ into ``$(brew --prefix jade)/share/JADE``. The bottles are built on the newest macOS of GitHub (macOS 27, Apple Silicon). On another macOS version, or on an Intel Mac,
+ Homebrew builds the formulae from source: on the GitHub machines cernlib takes about 15 minutes, hepmc3 one minute and jade about 10 minutes, plus the installation of ``gcc`` and ``root``
+ if they are missing. See the README of the tap for details.
 
- The formulae install:
- - the programs into ``$(brew --prefix)/bin``: ``superv``, ``mcjade``, ``jadez``, ``fptobos``, ``unpjad``,
-   ``convert_hepmc_to_jade``, ``ze4v``, ``jzread``, ``jtjob``, ``jade_h2root``, ``jadedatainfo``, ``manage_jade_data``, the generators, ...;
- - the calibration files, the luminosity table and the other data files into ``$(brew --prefix jade)/share/JADESOFT``;
- - the static libraries, the CMake configuration ``$(brew --prefix jade)/share/JADE/cmake/JADEConfig.cmake``
-   (``find_package(JADE)``, use ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``) and the test suite and examples
-   in ``$(brew --prefix jade)/share/JADE``. The test suite runs on the installed software (the Monte Carlo tests need Pythia8,
-   the display tests a virtual X server, see "Testing") with
+#### After the installation
+
+ The binary data files of JADE are big-endian: run the programs with the byte order settings used by the test suite, e.g.
+ ``GFORTRAN_CONVERT_UNIT='big_endian;native:2' superv < card``. To write an analysis see "Developing an analysis".
+
+### Using the software in a container
+
+ No special JADE container is needed: take an ordinary container (or virtual machine) of Fedora 45 or CentOS Stream 9 or 10 and install the packages in it as described above.
+ The JADE images of the continuous integration (``ghcr.io/andriish/fedora45x86_64_gnu``, ``fedora45x86_64i686_gnu`` and ``fedora45aarch64_gnu``, built from the ``Dockerfile_*`` files
+ of this repository; the list is at https://github.com/andriish?tab=packages&repo_name=JADE) already have all the dependencies (the compilers, ROOT, HepMC3, CERNLIB, X11, Motif and the tools of the tests),
+ so that only the packages have to be installed in them. Building the software in these images is described in part 2.
+
+### Developing an analysis
+
+ With the core software installed the analysis needs no build of the core software. The user analysis is a separate project with its own sources that uses the installed software;
+ it is not part of this repository and should not be developed inside it. You need:
+ - the installed core software (the programs and ``JADEConfig.cmake``; on Fedora and CentOS Stream the package ``JADE-devel``);
+ - ``cmake`` (3.10 or higher) and a compiler: a C++ compiler and ROOT 6 for the ntuple route, a Fortran compiler for the Fortran route;
+ - data: the archived tapes of the CERN Open Data portal (record 26999, https://opendata.cern.ch/record/26999; the files are
+   ``root://eospublic.cern.ch//eos/opendata/jade/datasets/jadetapes/JADnnn/fileNNN`` in the FPACK tape format, which ``fptobos`` converts to BOS; what is on them is in the "Data catalogue of the tapes"),
+   the small sample tape of the installed test project, or simulated events (a generator such as Pythia8, then ``convert_hepmc_to_jade`` and ``mcjade``).
+
+ There are two usual routes:
+ - **Ntuples and ROOT** (the usual one): ``jtjob`` (QCD observables) or ``jzread`` (general event variables) write HBOOK ntuples from the reconstructed events,
+   ``jade_h2root`` converts them to ROOT files, and the analysis is a ROOT macro or a C++ program (a ``TSelector``) on them.
+ - **Fortran on the reconstructed events**: the BOS file written by ``superv`` is read with the routines of the BOS library, and the analysis is a Fortran program linked with the installed libraries.
+
+ Both can be CMake projects (as the examples are) that find the software with ``find_package(JADE)`` (with Homebrew add ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``). It gives the imported
+ targets ``JADE::<name>`` of the installed programs and libraries and the compilers, flags and byte order settings of the installation.
+
+ **Examples.** The directory ``examples/`` has two complete examples, each with its own cards and README: ``examples/k0s`` (``fptobos`` -> ``superv`` -> a Fortran analysis of K0S -> pi+ pi-) and
+ ``examples/root_analysis`` (``fptobos`` -> ``superv`` -> ``ze4v`` -> ``jzread`` -> ``jtjob`` -> ``jade_h2root`` -> a ROOT analysis of the thrust and the energies).
+ They are installed with the software (``/usr/share/JADE/examples`` on Fedora and CentOS Stream, ``$(brew --prefix jade)/share/JADE/examples`` on macOS). Copy one as the start of
+ your analysis and build it against the installed software, e.g. the ROOT one on Fedora and CentOS Stream:
     ```
-    brew install pythia
-    cmake -S $(brew --prefix jade)/share/JADE/test -B jadetest -DCMAKE_PREFIX_PATH=$(brew --prefix jade) && cmake --build jadetest && (cd jadetest && ctest)
+    cp -r /usr/share/JADE/examples myanalysis
+    cmake -S myanalysis/root_analysis -B build -DJADE_EXAMPLE_DATA=<directory with the tapes>
+    cmake --build build && ctest --test-dir build      # the results are in build/run (ctest --test-dir needs CMake 3.20 or higher)
     ```
+ and on macOS:
+    ```
+    cp -r $(brew --prefix jade)/share/JADE/examples myanalysis
+    cmake -S myanalysis/root_analysis -B build -DCMAKE_PREFIX_PATH=$(brew --prefix jade) -DJADE_EXAMPLE_DATA=<directory with the tapes>
+    cmake --build build && ctest --test-dir build      # the results are in build/run
+    ```
+ Without ``JADE_EXAMPLE_DATA`` the examples use the small sample tape of the installed test project. More examples are the steering cards and scripts of the test suite
+ (``test/cards`` and ``test/src`` in the repository, installed to ``share/JADE/test``), which run the complete chains for real data and for simulated events
+ (Pythia8 -> ``convert_hepmc_to_jade`` -> ``mcjade`` -> ``superv``).
 
- The binary data files of JADE are big-endian: run the programs with the byte order settings
- used by the test suite, e.g. ``GFORTRAN_CONVERT_UNIT='big_endian;native:2' superv < card``.
- For the analysis of the data and of the simulated events with the installed software see "Developing an analysis".
- See the README of the tap for details and for the maintenance of the formulae.
+### Event display
 
-### Using the software in official containers
+ The interactive event display ``jadez`` is installed with the software. It needs an X server: XQuartz on macOS, the display of the desktop or a virtual one on Linux.
+ Its graphics, the fixes made for it and its tests are described in ``doc/EventDisplay.md``.
 
- For a system without a pre-built package (another Linux distribution, an Intel or Apple Silicon Mac without the Homebrew
- route, a machine where nothing can be installed) there are official container images with the compilers and all the dependencies.
- The software is installed inside the container with ``jadeinstall.sh`` (this builds it; the images are also what the continuous integration uses).
- The tested processing chains and the analysis examples can then be run in the same container.
+### Data catalogue of the tapes
+
+ The directory ``datacatalog/`` has the catalogue of the archived JADE data tapes (the files ``JADnnn/fileNNN`` of the CERN Open Data record 26999, about 620 GB, not part of the repository):
+ an SQLite database (made locally, not committed) with the runs, the numbers of events, the beam energies, the dates and the selections of all 2863 tape files (tables ``files``, ``runs``,
+ ``tapes`` and ``selections``), and the tools that made it:
+ - ``jadedatainfo`` reads every tape file once (``ze4vdatainfo`` does the same for the file with events in the compressed ZE4V format); both are installed with the software and used by the tests;
+ - ``manage_jade_data`` (a Python script, installed with the software) loads the result, derives the tapes and the selections, prints an overview and writes the dataset records of the Open Data portal.
+
+ The tools need Python 3 with ``sqlite3`` (a dependency of the packages); reading the database does not need the JADE software. The layout of the tables, the commands and the way to query the
+ database are in ``datacatalog/README.md``; the facts about the tapes found with it (the years and the energies, the overlaps of the tapes, the event counts) are in ``AGENTS.md``.
+
+## Part 2: Development of the JADE software
+
+ The core software is built from the sources only if there is no package for your platform, if you want to test it with other
+ compilers, or if you change it (the reconstruction, the simulation, the converters). The user analysis does not need it.
+
+### What is needed to build the software
+
+ To build the JADE software, the following dependencies should be satisfied:
+
+ - C++ compiler with C++11 standard support
+ - Fortran compiler
+ - ``ROOT6`` (> 6.10, recommended)
+ - ``cmake`` (3.10 or higher; a higher version may be required by the used ROOT version)
+ - ``HepMC3`` with development packages (> 3.2)
+ - Lapack with development packages
+ - X11 (including ``libXt``) or XQuartz libraries with development packages
+ - Motif with development packages (e.g. ``motif-devel``), for the event display ``jadez``
+ - ``Pythia8`` with development packages, for the Monte Carlo tests (only needed for ``jadetest.sh``)
+ - ``gengetopt`` (optional, the generated ``cmdline.c/h`` of ``convert`` are included)
+ - bash-compatible shell
+ - ``cernlib`` (> 2022, recommended)
+ - ``make``
+ - ``git``
+ - ``Python 3`` (the interpreter is needed to build the part ``datacatalog``: it installs the script ``manage_jade_data``), with its module ``sqlite3`` (part of Python) when the script runs; the ``sqlite3`` program is optional (to look into the database by hand)
+
+ Because of certain ``cernlib`` limitations on 64-bit platforms, the 32-bit builds (i686 on x86_64) are the best tested
+ configuration of the JADE software. The 64-bit builds pass all the tests as well.
+ It is recommended to use one of these configurations, or to work in an official container (see "Compiling JADE software in official containers" below).
+ See the available pre-built images for ``x86_64`` and ``aarch64`` here: ``https://github.com/andriish?tab=packages&repo_name=JADE``
+
+### Compiling JADE software in official containers
+
+ The official images of the continuous integration have the compilers and all the dependencies; the software is built in them with ``jadeinstall.sh``.
+ The installation goes to the directory ``installed<toolchain><bits>`` of the cloned repository, which the container shares with the host, so it stays after the container is stopped.
 
   - For Linux ``x86_64`` hosts
 
     - Install docker, podman, or apptainer.
+
+    - Clone the repository and go into it (the container mounts the current directory):
+      ```
+      $ git clone https://github.com/andriish/JADE
+      $ cd JADE
+      ```
 
     - Running the container and attaching to it (now you are working inside a different environment where the software packages and workflows are cut out for the application):
 
       ```
       $ docker run -dit --name jade_soft -v $(pwd):/home ghcr.io/andriish/fedora45x86_64i686_gnu
       $ docker attach jade_soft
+      $ cd /home
       ```
-      The first command will run the container and the second will start a shell in the container.
+      The first command will run the container, the second will start a shell in the container and the third goes into the repository.
       The container execution can be monitored in the docker-desktop application.
 
     - For 64-bit builds use the image ``ghcr.io/andriish/fedora45x86_64_gnu`` and ``sh jadeinstall.sh --bits=64`` / ``sh jadetest.sh --bits=64``.
@@ -208,101 +296,6 @@ This is a repository with software of JADE experiment.
       The first command will run the container and the second will start a shell in the container.
       The container execution can be monitored in the docker-desktop application.
 
-
-### Developing an analysis
-
- With the core software installed (from the packages or in a container, see above) the analysis needs no build of the core software.
- The user analysis is a separate
- project with its own sources, which uses the installed software; it is not part of this repository and should not be developed
- inside it. What is needed for an analysis:
- - the installed core software (the programs and the ``JADEConfig.cmake``);
- - ``cmake`` (3.10 or higher) and a compiler: a C++ compiler and ROOT 6 for the ntuple route, a Fortran compiler for the Fortran route;
- - the data: the archived tapes of the CERN Open Data portal (record 26999, see "Data catalogue of the tapes"), a small sample tape is part of the installed
-   test project, or simulated events (the generator, e.g. Pythia8, with ``convert_hepmc_to_jade`` and ``mcjade``).
-
- There are two usual routes:
-
- - **Ntuples and ROOT** (the usual one): ``jtjob`` (QCD observables) or ``jzread`` (general event variables) write HBOOK ntuples
-   from the reconstructed events, ``jade_h2root`` converts them to ROOT files, and the analysis is a ROOT macro or a C++ program
-   (a ``TSelector``) on them.
- - **Fortran on the reconstructed events**: the BOS file written by ``superv`` is read with the routines of the BOS library
-   and the analysis is a Fortran program linked with the installed libraries.
-
- Both are CMake projects that find the software with ``find_package(JADE)`` (the file ``JADEConfig.cmake``, see the installation
- lists above; with Homebrew add ``-DCMAKE_PREFIX_PATH=$(brew --prefix jade)``): it gives the imported targets ``JADE::<name>`` of
- the installed programs and libraries and the compilers, flags and byte order settings of the installation.
-
- The examples are installed with the software (Fedora and CentOS Stream: ``/usr/share/JADE/examples`` with ``JADE-devel``;
- macOS: ``$(brew --prefix jade)/share/JADE/examples``) and are in the directory ``examples/`` of this repository, each with its own cards and README:
- ``examples/k0s`` (``fptobos`` -> ``superv`` -> a Fortran analysis of K0S -> pi+ pi-) and ``examples/root_analysis`` (``fptobos`` -> ``superv`` ->
- ``ze4v`` -> ``jzread`` -> ``jtjob`` -> ``jade_h2root`` -> a ROOT analysis of the thrust and the energies). Copy one of them as the
- start of an analysis and build it against the installed software, e.g. the ROOT one (Fedora and CentOS Stream):
-    ```
-    cp -r /usr/share/JADE/examples myanalysis
-    cmake -S myanalysis/root_analysis -B build -DJADE_EXAMPLE_DATA=<directory with the tapes>
-    cmake --build build && ctest --test-dir build      # the results are in build/run
-    ```
- and on macOS:
-    ```
-    cp -r $(brew --prefix jade)/share/JADE/examples myanalysis
-    cmake -S myanalysis/root_analysis -B build -DCMAKE_PREFIX_PATH=$(brew --prefix jade) -DJADE_EXAMPLE_DATA=<directory with the tapes>
-    cmake --build build && ctest --test-dir build      # the results are in build/run
-    ```
- Without ``JADE_EXAMPLE_DATA`` the examples use the small sample tape of the installed test project.
-
- Further examples of the use of the programs are the steering cards and scripts of the test suite (``test/cards``, ``test/src``, installed to
- ``share/JADE/test``), which run the complete chains for real data and for simulated events (Pythia8 -> ``convert_hepmc_to_jade`` -> ``mcjade`` -> ``superv``).
- The data are the archived tapes of the CERN Open Data portal (record 26999); what is on them is in the "Data catalogue of the tapes".
- The event display ``jadez`` is described in "Event display".
-
-### Event display
-
-The interactive event display `jadez`, its graphics, the fixes made for
-it and its tests are described in ``doc/EventDisplay.md``.
-
-### Data catalogue of the tapes
-
-The directory ``datacatalog/`` has the catalogue of the archived JADE data tapes (the files ``JADnnn/fileNNN`` of the
-CERN Open Data record 26999, about 620 GB, not part of the repository): an SQLite database (made locally, not committed) with the runs, the numbers of
-events, the beam energies, the dates and the selections of all 2863 tape files (tables ``files``, ``runs``, ``tapes`` and
-``selections``), and the tools that made it. ``jadedatainfo`` (``datacatalog/jadedatainfo.f``, built and installed with the JADE software and used by the tests) reads
-every tape file once (``ze4vdatainfo``, built and installed with it, reads the file with events in the compressed ZE4V format), ``manage_jade_data`` (a Python script, installed with the software) loads the result, derives the tapes and the selections, prints an
-overview and writes the dataset records of the Open Data portal. The
-tools need Python 3 with ``sqlite3`` (a dependency of the packages); reading the database does not
-need the JADE software. The layout of the tables, the commands and the way to query the database are in
-``datacatalog/README.md``; the facts about the tapes that were found with it (the years and the energies, the overlaps of the
-tapes, the event counts) are in ``AGENTS.md``.
-
-## Part 2: Development of the JADE software
-
- The core software is built from the sources only if there is no package for your platform, if you want to test it with other
- compilers, or if you change it (the reconstruction, the simulation, the converters). The user analysis does not need it.
-
-### What is needed to build the software
-
- To build the JADE software, the following dependencies should be satisfied:
-
- - C++ compiler with C++11 standard support
- - Fortran compiler
- - ``ROOT6`` (> 6.10, recommended)
- - ``cmake`` (3.10 or higher; a higher version may be required by the used ROOT version)
- - ``HepMC3`` with development packages (> 3.2)
- - Lapack with development packages
- - X11 (including ``libXt``) or XQuartz libraries with development packages
- - Motif with development packages (e.g. ``motif-devel``), for the event display ``jadez``
- - ``Pythia8`` with development packages, for the Monte Carlo tests (only needed for ``jadetest.sh``)
- - ``gengetopt`` (optional, the generated ``cmdline.c/h`` of ``convert`` are included)
- - bash-compatible shell
- - ``cernlib`` (> 2022, recommended)
- - ``make``
- - ``git``
- - ``Python 3`` (the interpreter is needed to build the part ``datacatalog``: it installs the script ``manage_jade_data``), with its module ``sqlite3`` (part of Python) when the script runs; the ``sqlite3`` program is optional (to look into the database by hand)
-
- Because of certain ``cernlib`` limitations on 64-bit platforms, the 32-bit builds (i686 on x86_64) are the best tested
- configuration of the JADE software. The 64-bit builds pass all the tests as well.
- It is recommended to use one of these configurations, or to work in an official container (see "Using the software in official containers" in part 1).
- See the available pre-built images for ``x86_64`` and ``aarch64`` here: ``https://github.com/andriish?tab=packages&repo_name=JADE``
-
 ### Building JADE software natively
 
 #### Supported platforms and toolchains
@@ -311,6 +304,8 @@ tapes, the event counts) are in ``AGENTS.md``.
 
   - CentOS Stream 9 and 10 x86_64 with **GNU** compilers
   - Fedora 45 (the official containers) x86_64, i686 on x86_64 and aarch64 with **GNU** compilers
+  - macOS 27 on Apple Silicon (arm64) with **GNU** compilers (Homebrew ``gcc-16``/``gfortran-16``, ``--toolchain=GNU-16``)
+  - Fedora 45 s390x (big-endian, emulated with QEMU, on request) with **GNU** compilers
 
  Tested by hand on Fedora 45 (all tests pass), but not in CI:
 
@@ -334,11 +329,9 @@ tapes, the event counts) are in ``AGENTS.md``.
   Below are some remarks about other platforms and Fortran compilers that could be potentially used.
   None of them is tested, and their usage is intended for the debug purposes only.
 
-   - MacOSX 11.0 arm64 with **GNU** Fortran and XCode
-      Not supported officially. This option has not been tested yet.
    - Linux x86_64 with **NAG** Fortran and gcc
       nagfor 7.0 compiler will not accept the old style-init. The earlier versions seem to be fine.
-   - MacOSX 10.15+ x86_64/MacOSX 11.0 arm64 with **NAG** Fortran and XCode
+   - MacOSX 10.15+ x86_64/arm64 with **NAG** Fortran and XCode
       nagfor 7.0 compiler will not accept the old style-init. These options have not been tested yet.
    - Linux ppc64le with IBM **XL** compilers
       Newest xlf will not accept the jumps inside loops, so it might have problems.
@@ -385,7 +378,7 @@ tapes, the event counts) are in ``AGENTS.md``.
     ```
      ROOT and Motif (``openmotif``, needed only for the event display ``jadez``) are installed by the first command.
      The git and LAPACK should be preinstalled on the newest MacOS.
-     Pythia8 (``brew install pythia``) is only needed for the tests, see "Testing".
+     Pythia8 (``brew install pythia``) is only needed for the tests, see "Testing". Run the build command from the cloned repository (see "Building").
 
 #### Building
 
@@ -412,7 +405,7 @@ tapes, the event counts) are in ``AGENTS.md``.
      - **SUN** (might have problems)
 
 ``jadeinstall.sh`` only translates these options for the top-level ``CMakeLists.txt``, which is one CMake project
-with the parts ``jadesoft``, ``convert``, ``jtuple``, ``fptobos`` and ``h2root`` as subdirectories. It can be used
+with the parts ``jadesoft``, ``convert``, ``jtuple``, ``fptobos``, ``h2root`` and ``datacatalog`` as subdirectories. It can be used
 directly:
 
     cmake -S . -B buildGNU64 -DJADE_TOOLCHAIN=GNU -DJADE_BITS=64 -DCMAKE_INSTALL_PREFIX=/full/path/to/desired/location
@@ -425,8 +418,8 @@ The installation contains ``share/JADE/cmake/JADEConfig.cmake``: ``find_package(
 ``JADE::<name>`` of all installed executables and libraries and the variables ``JADE_BIN_DIR``, ``JADE_LIB_DIR``,
 ``JADE_DATA_DIR``, ``JADE_TOOLCHAIN``, ``JADE_BITS``, ``JADE_<lang>_COMPILER``, ``JADE_EXECUTABLES``, ``JADE_LIBRARIES``, ...
 
-The ``jadeinstall.sh`` script will create the ``/build`` directory, where the data files are
-converted into ``.root`` files (among other things), which can be found in the ``build<toolchain><bits>/test`` directory (e.g. ``buildGNU64/test``).
+``jadeinstall.sh`` builds in the directory ``build<toolchain><bits>`` (e.g. ``buildGNU64``) of the repository. The tests (``jadetest.sh``) run in
+``build<toolchain><bits>/test``, where the files that they write are left, among them the ``.root`` files made from the data.
 
 ### Testing
 
@@ -511,6 +504,3 @@ The reference pictures in ``doc/eventdisplayreferences/`` and the notes in ``doc
 Some cmake scripts support the following options
   - ``JADE_OLD_MC:BOOL``  "Compile old MC executables" default is ``ON``
   - ``JADE_FPE:BOOL``  "Trap floating point exceptions" default is  ``OFF``
-
-
-
