@@ -1,0 +1,79 @@
+#!/bin/bash
+# The chain fptobos -> superv -> eventshapes for a list of data tapes, many at a time:
+#
+#   run_all.sh [-j <jobs>] [-o <output directory>] [-m <merged ROOT file>] [-l <file with the list of tapes>] [tape ...]
+#
+#   -j  number of tapes processed at the same time (default: the number of processors)
+#   -o  output directory (default: eventshapes_out): a directory <number>_<name of the tape> for every tape, with the logs
+#       and the ntuple eventshapes.root of the tape
+#   -m  merge the ntuples of all tapes into this file with hadd of ROOT
+#   -l  a file with one tape per line (empty lines and lines starting with # are ignored); more tapes can follow
+#
+# The tapes are the FPACK files of the data (the files are not changed). Every tape is processed by process_file.sh in a
+# directory of its own, so the tapes do not disturb each other. The exit code is 0 if all tapes were processed.
+here=$(cd "$(dirname "$0")" && pwd)
+jobs=$(nproc 2>/dev/null || echo 1)
+outdir=eventshapes_out
+merged=
+list=
+while getopts "j:o:m:l:h" opt; do
+  case $opt in
+    j) jobs=$OPTARG ;;
+    o) outdir=$OPTARG ;;
+    m) merged=$OPTARG ;;
+    l) list=$OPTARG ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+tapes=()
+if [ -n "$list" ]; then
+  [ -r "$list" ] || { echo "run_all.sh: cannot read the list $list" >&2; exit 2; }
+  while IFS= read -r line; do
+    case "$line" in ''|'#'*) ;; *) tapes+=("$line") ;; esac
+  done < "$list"
+fi
+tapes+=("$@")
+if [ ${#tapes[@]} -eq 0 ]; then
+  echo "run_all.sh: no tapes, give the files or -l <list>" >&2
+  exit 2
+fi
+case "$jobs" in ''|*[!0-9]*|0) echo "run_all.sh: -j needs a positive number" >&2; exit 2 ;; esac
+mkdir -p "$outdir" || exit 2
+
+# the pairs <tape> <directory>, every tape in its own directory; xargs starts <jobs> processes at a time
+echo "run_all.sh: ${#tapes[@]} tapes, $jobs at a time, output in $outdir"
+dirs=()
+i=0
+for t in "${tapes[@]}"; do
+  i=$((i + 1))
+  dirs+=("$(printf '%s/%03d_%s' "$outdir" "$i" "$(basename "$t")")")
+done
+# (the loop is not in the pipeline: a pipeline runs in a subshell, and the array would be lost)
+for k in "${!tapes[@]}"; do
+  printf '%s\0%s\0' "${tapes[$k]}" "${dirs[$k]}"
+done | xargs -0 -n 2 -P "$jobs" "$here/process_file.sh"
+
+# the summary
+ok=0; failed=0; roots=()
+for k in "${!tapes[@]}"; do
+  d=${dirs[$k]}
+  if [ -s "$d/eventshapes.root" ]; then
+    ok=$((ok + 1)); roots+=("$d/eventshapes.root")
+    printf '  ok      %-40s %s\n' "$(basename "${tapes[$k]}")" "$(grep -h 'events read' "$d/eventshapes.log" | sed 's/^eventshapes: //')"
+  else
+    failed=$((failed + 1))
+    printf '  FAILED  %-40s (logs in %s)\n' "$(basename "${tapes[$k]}")" "$d"
+  fi
+done
+echo "run_all.sh: $ok of ${#tapes[@]} tapes processed"
+if [ -n "$merged" ] && [ $ok -gt 0 ]; then
+  if command -v hadd > /dev/null 2>&1; then
+    hadd -f "$merged" "${roots[@]}" > "$outdir/hadd.log" 2>&1 && echo "run_all.sh: merged ntuple $merged" \
+      || { echo "run_all.sh: hadd failed, see $outdir/hadd.log" >&2; failed=$((failed + 1)); }
+  else
+    echo "run_all.sh: hadd of ROOT not found, the ntuples are not merged" >&2
+    failed=$((failed + 1))
+  fi
+fi
+[ $failed -eq 0 ]
