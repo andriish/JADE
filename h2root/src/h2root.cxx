@@ -34,8 +34,17 @@
 #include "TProfile.h"
 #include "TGraph.h"
 #include "TMath.h"
+#include <cstdio>
+#include <cstring>
+// snprintf is standard C++11. strlcpy/strlcat: ROOT's strlcpy.h (absent since ROOT 6.42) or the C library
+// (macOS, glibc >= 2.38).
+#if defined(__has_include)
+#if __has_include("strlcpy.h")
 #include "strlcpy.h"
-#include "snprintf.h"
+#endif
+#else
+#include "strlcpy.h"
+#endif
 
 #include <cstdint>
 
