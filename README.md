@@ -533,6 +533,35 @@ The reference pictures in ``doc/eventdisplayreferences/`` and the notes in ``doc
 
 ### Development options
 
-Some cmake scripts support the following options
-  - ``JADE_OLD_MC:BOOL``  "Compile old MC executables" default is ``ON``
-  - ``JADE_FPE:BOOL``  "Trap floating point exceptions" default is  ``OFF``
+ The options of the top-level CMake project are given with ``-D<name>=<value>`` to ``cmake``; ``jadeinstall.sh`` and ``jadetest.sh`` set the ones of the first group from
+ their command line options (``--toolchain``, ``--bits``, ``--prefix``, ``--timeout-factor``).
+
+ | Option | Default | Meaning |
+ |---|---|---|
+ | ``JADE_TOOLCHAIN`` | ``GNU`` | The compilers: ``GNU``, ``GNU-11`` to ``GNU-16`` (the compilers of that version), ``Intel``, ``PGI`` (NVIDIA HPC SDK), ``XL``, ``NAG``, ``SUN`` (``--toolchain``) |
+ | ``JADE_BITS`` | the word size of the host | ``32`` or ``64`` (``--bits``); ``JADE_FORCE_32`` is set from it and should not be set by hand |
+ | ``CMAKE_INSTALL_PREFIX`` | ``installed<toolchain><bits>`` in the source directory | The installation directory (``--prefix`` of the scripts) |
+ | ``JADE_PREFIX_BASE`` | not set | The prefix is ``<JADE_PREFIX_BASE><toolchain><bits>``: the meaning of ``--prefix`` of ``jadeinstall.sh`` |
+ | ``JADE_OLD_MC`` | ``ON`` | Compile the executables of the old Monte Carlo generators of the historic productions |
+ | ``JADE_FPE`` | ``OFF`` | Trap floating point exceptions (the old code handles bit patterns as reals, so it is off by default) |
+ | ``JADE_CAL_DIR_NAME`` | ``cal2026`` on little-endian, ``cal`` on big-endian hosts | The calibration files that are installed (see "Conventions" in ``AGENTS.md``): ``cal`` has the binary files of a big-endian machine, ``cal2026`` the same converted for little-endian hosts |
+ | ``JADE_BUILD_CONVERT`` | ``ON`` | Build ``convert_hepmc_to_jade`` (needs HepMC3) |
+ | ``JADE_BUILD_JTUPLE`` | ``ON`` | Build ``jtjob``, ``jzread`` and the other ntuple programs (need ROOT) |
+ | ``JADE_BUILD_FPTOBOS`` | ``ON`` | Build ``fptobos`` and ``unpjad`` |
+ | ``JADE_BUILD_H2ROOT`` | ``ON`` | Build ``jade_h2root`` (``h2root`` with the 64-bit fix) |
+ | ``JADE_BUILD_DATACATALOG`` | ``ON`` | Build ``jadedatainfo``, ``ze4vdatainfo`` and install ``manage_jade_data`` |
+ | ``JADE_CXX_STANDARD`` | ``14`` | The C++ standard of the C++ programs |
+ | ``PYTHIA8_ROOT_DIR`` | not set | Where to look for Pythia8 (CMake or environment variable); needed for the Monte Carlo tests when Pythia8 is not in a standard place |
+
+ The test project (``test/``, ``jadetest.sh``) and the examples (``examples/``) have their own options:
+
+ | Option | Default | Meaning |
+ |---|---|---|
+ | ``CMAKE_PREFIX_PATH`` | | The installation that the tests and the examples use (``find_package(JADE)``) |
+ | ``JADE_FAIL_ON_SKIP`` | ``OFF`` | Skipped tests (no X display, no Pythia8, ...) count as failures; the environment variable ``JADE_FAIL_ON_SKIP=1`` does the same |
+ | ``JADE_TEST_TIMEOUT_FACTOR`` | ``1`` | Multiplies the time limits of the tests (``--timeout-factor=N`` of ``jadetest.sh``; 20 for slow machines, e.g. s390x under QEMU) |
+ | ``JADE_EXAMPLE_DATA``, ``JADE_EXAMPLE_TAPE`` | the sample tape of the test project, ``JAD073/file006`` | The directory with the FPACK tapes and the tape in it, for the examples ``k0s`` and ``root_analysis`` |
+
+ Environment variables of the tests: ``JADEZ_TEST_DISPLAY`` (the X display for the display tests when ``xvfb-run`` is not installed), ``GFORTRAN_CONVERT_UNIT`` (the byte order of the files,
+ set by the tests; ``F_UFMTENDIAN`` for Intel and ``FORT_CONVERT_UNIT`` for NVIDIA). The CMake variables of the installed ``JADEConfig.cmake`` (``JADE_BIN_DIR``, ``JADE_DATA_DIR``, ``JADE_TOOLCHAIN``,
+ ``JADE_BITS``, ``JADE_BIG_ENDIAN``, ``JADE_H2ROOT``, ...) are described in the file itself; ``JADE_NO_TARGETS`` makes it define only the variables and the macros, usable before ``project()``.
