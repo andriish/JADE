@@ -190,6 +190,34 @@ archived JADE data and of simulated events.
  The interactive event display ``jadez`` is installed with the software. It needs an X server: XQuartz on macOS, the display of the desktop or a virtual one on Linux.
  Its graphics, the fixes made for it and its tests are described in ``doc/EventDisplay.md``.
 
+#### Displaying the events of a tape file
+
+ ``jadez`` reads BOS files, not the FPACK tape files of the Open Data portal, so a tape file is first converted with ``fptobos``. The display reads its
+ input, the calibration file ``F11LHO.AUPDAT1`` and the help file ``F22BOW.HELP.DATASET`` from the working directory. With the packages installed
+ (``JADESOFT=/usr/share/JADESOFT`` on Fedora and CentOS Stream, ``JADESOFT=$(brew --prefix jade)/share/JADESOFT`` on macOS):
+    ```
+    mkdir display && cd display
+    JADESOFT=/usr/share/JADESOFT
+    cp $JADESOFT/F22BOW.HELP.DATASET .
+    cp $JADESOFT/cal/aupdat1.b F11LHO.AUPDAT1
+    ln -s /path/to/JAD073/file006 tape            # fptobos reads the name of the tape in 52 characters: use a short link
+    printf '         1   1000000         0         0         0         0         1\ntape\nfile006.bos\n' > fptobos.card
+    GFORTRAN_CONVERT_UNIT=native fptobos < fptobos.card
+    GFORTRAN_CONVERT_UNIT='big_endian;native:2' jadez
+    ```
+ The first field of the card of ``fptobos`` (``1``) swaps the bytes of the words of the tape, which is right for a little-endian machine (x86_64, aarch64, Apple Silicon);
+ on a big-endian machine (s390x) use ``0``. The second and the third line of the card are the tape and the BOS file to write; the number ``1000000`` is the maximum number of records.
+
+ ``jadez`` asks for the name of the dataset: type ``file006.bos``, press ``<ENTER>`` at the question about the calibration file to take ``F11LHO.AUPDAT1``, and give the commands:
+ - ``MENU`` and ``HELP`` list the commands; ``STAT`` lists the display flags that ``OPT n`` toggles;
+ - ``RB``, ``RA``, ``RC``, ``ZXB`` and others draw the views of the detector, the hits and the tracks; ``H`` writes the picture to a PostScript file ``JADE.nnn.ps`` in the working directory;
+ - ``N`` reads the next event, ``N5`` the fifth one after the current event, ``N-1`` the previous one; ``FIND run event`` finds an event by its run and event numbers (only forward in the file);
+ - ``END`` ends the session. Always end with ``END``: the end of the input (Ctrl-D) makes the program crash.
+
+ The tracks are drawn if the event has them. The tapes that were reduced (the processing stages are in the catalogue of the tapes) contain the reconstructed tracks (``PATR``) and the lead glass clusters (``LGCL``);
+ the events of the raw tapes have only the detector hits. To have tracks for them, reconstruct the file with ``superv`` first and open its output file in ``jadez`` (as the tests ``JADEZ_*`` do with the file written by ``superv``).
+ The files of the tapes that hold a given run, and what is on them, can be found with ``manage_jade_data`` (see "Data catalogue of the tapes").
+
 ### Data catalogue of the tapes
 
  The directory ``datacatalog/`` has the catalogue of the archived JADE data tapes (the files ``JADnnn/fileNNN`` of the CERN Open Data record 26999, about 620 GB, not part of the repository):
