@@ -28,6 +28,14 @@ C
       INTEGER I,J,K,L,M,N
       LOGICAL FIRST /.TRUE./
 C
+C The input and the output file can be given on the command line: the
+C date in the first record depends on the name of the input file, so a
+C file must not be converted under another name.
+      IF (COMMAND_ARGUMENT_COUNT().GE.2) THEN
+         CALL GET_COMMAND_ARGUMENT(1,CFILE)
+         CALL GET_COMMAND_ARGUMENT(2,CFILEC)
+      ENDIF
+C
 C Open formatted calibration file
       OPEN(NUNIT,FILE=CFILE,FORM='FORMATTED',STATUS='UNKNOWN')
 C

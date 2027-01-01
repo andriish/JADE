@@ -109,6 +109,11 @@ foreach(calfile aupdat1 bupdat0 bupdat1)
   add_test(NAME CALIB_NAMES_${calfile} COMMAND calcheck ${CMAKE_CURRENT_BINARY_DIR}/${calfile}.b)
   jade_fortran_test(CALIB_NAMES_${calfile} "GFORTRAN_CONVERT_UNIT=big_endian" "F_UFMTENDIAN=big" " ")
 endforeach()
+# KLREAD must find the constants of an event also if the events are not in the order of time (klrdback.f)
+add_executable(klrdback ${CMAKE_CURRENT_SOURCE_DIR}/src/klrdback.f)
+jade_link_group(klrdback ${JADE_CORE_TARGETS} ${JADE_CERNLIB_TARGETS})
+add_test(NAME KLREAD_BACK_1 COMMAND klrdback ${CMAKE_CURRENT_BINARY_DIR}/bupdat0.b ${CMAKE_CURRENT_BINARY_DIR}/bupdat1.b)
+jade_fortran_test(KLREAD_BACK_1 "GFORTRAN_CONVERT_UNIT=big_endian" "F_UFMTENDIAN=big" " ")
 
 # Example analysis in Fortran: K0S -> pi+ pi- from the pairs of the tracks of opposite charges with close helices
 # (src/k0s.f). It reads the BOS file of superv, so that it needs the libraries of the JADE software and CERNLIB.
