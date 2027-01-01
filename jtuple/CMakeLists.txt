@@ -59,10 +59,12 @@ set(LIB ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 set(BIN ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 include_directories( ${SRC} )
 
+# static as those of jadesoft, also with BUILD_SHARED_LIBS=ON (%cmake of the Fedora RPMs): the COMMON blocks of a shared
+# library are above 4 GB and CERNLIB (LOCB/LOCF, FFREAD in jtjob) stops, as with a PIE executable
 set(JTLIB_src 
 ${SRC}/jadev.F ${SRC}/jadepr.F ${SRC}/endian.f ${SRC}/jzsetr.F ${SRC}/jzinit.F ${SRC}/jzevnt.F ${SRC}/jzfnsh.F
 )
-ADD_LIBRARY(${JTLIB} ${JTLIB_src})
+ADD_LIBRARY(${JTLIB} STATIC ${JTLIB_src})
 
 set(NTUPLE_src 
 ${SRC}/jtbknt.F ${SRC}/jtevsl.F ${SRC}/casso.f ${SRC}/cinfo.f ${SRC}/cnass.f ${SRC}/cnone.f ${SRC}/cyjet.f
@@ -71,10 +73,10 @@ ${SRC}/jtbknt.F ${SRC}/jtevsl.F ${SRC}/casso.f ${SRC}/cinfo.f ${SRC}/cnass.f ${S
                 ${SRC}/qqevsh.f ${SRC}/cdble.f ${SRC}/cksord.f ${SRC}/cnjet.f ${SRC}/cyget.f 
                 ${SRC}/qqckbk.f ${SRC}/qqform.f ${SRC}/px116.f
 )
-ADD_LIBRARY(${NTUPLE} ${NTUPLE_src})
+ADD_LIBRARY(${NTUPLE} STATIC ${NTUPLE_src})
 
 set(ZREAD_src  ${SRC}/jtevnt.F ${SRC}/jtfnsh.F ${SRC}/jtinit.F ${SRC}/jtsetr.F)
-ADD_LIBRARY(${ZREAD} ${ZREAD_src})
+ADD_LIBRARY(${ZREAD} STATIC ${ZREAD_src})
 
 set(TAKLUMIEXE_src ${SRC}/taklumi.f)
 add_executable(${TAKLUMIEXE} ${TAKLUMIEXE_src})
