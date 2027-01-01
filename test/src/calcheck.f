@@ -12,8 +12,16 @@ C calibration at all, e.g. none for the muon chambers) on a little-endian
 C one. This program reads the file in the way KLREAD does (unformatted,
 C GFORTRAN_CONVERT_UNIT=big_endian) and counts the records.
 C
+C It also checks the start of the lists of the bad lead glass channels
+C (LGST): two INTEGER*4 words, the length of the list and the number of
+C events, before the half-words. With their halves exchanged LGBADC
+C (src2016/source) reads far outside the bank. And the date in the first
+C record: KLREAD uses one file only if that of bupdat1 is the start of
+C bupdat0.
+C
 C usage: calcheck <binary calibration file>
-C Exit code 0 if all records are recognised and MUCA records are present.
+C Exit code 0 if all records are recognised, MUCA records are present and
+C the LGST lists and the first date are right.
 C-----------------------------------------------------------------------
       IMPLICIT NONE
       INTEGER NNAME
@@ -27,6 +35,7 @@ C The same list (and order) as in KLREAD
       INTEGER MAXW
       PARAMETER (MAXW=100000)
       INTEGER IBUF(MAXW)
+      INTEGER NLGST,IDATE
       INTEGER NDUMMY,ITM1,NREC,NOK,NBAD,NW,I,J,IOS,IBAD
       CHARACTER*256 FNAME
       CHARACTER*4 CBAD
@@ -37,6 +46,8 @@ C The same list (and order) as in KLREAD
       NOK=0
       NBAD=0
       IBAD=0
+      NLGST=0
+      IDATE=0
       DO 1 I=1,NNAME
         NCOUNT(I)=0
     1 CONTINUE
@@ -69,10 +80,17 @@ C The calibration records: IBUF(1)=number of words, IBUF(2)=bank name
       READ(10,IOSTAT=IOS) NW,(IBUF(I),I=2,NW+1)
       IF (IOS.NE.0) GOTO 20
       NREC=NREC+1
+C Valid from: word 7 with the length word. The last record is a dummy.
+      IF (NREC.EQ.1) IDATE=IBUF(7)
       DO 11 J=1,NNAME
         IF (IBUF(2).EQ.NAME(J)) THEN
           NCOUNT(J)=NCOUNT(J)+1
           NOK=NOK+1
+C LGST, a list of consecutive half-words: NW-9 words of data
+          IF (J.EQ.7 .AND. IBUF(8).EQ.1 .AND. NW.GT.10) THEN
+            IF (IBUF(11).LT.10 .OR. IBUF(11).GT.2*(NW-9)
+     +          .OR. IBUF(12).LT.0) NLGST=NLGST+1
+          ENDIF
           GOTO 10
         ENDIF
    11 CONTINUE
@@ -104,6 +122,16 @@ C The calibration records: IBUF(1)=number of words, IBUF(2)=bank name
       ENDIF
       IF (NCOUNT(1).EQ.0) THEN
         WRITE(*,*) 'FAIL: no MUCA (muon chamber constants) record'
+        STOP 1
+      ENDIF
+      IF (NLGST.NE.0) THEN
+        WRITE(*,*) 'FAIL: wrong length of the list of bad lead glass ',
+     +    'channels in ',NLGST,' of ',NCOUNT(7),' LGST records'
+        STOP 1
+      ENDIF
+      IF (ITM1.NE.IDATE) THEN
+        WRITE(*,*) 'FAIL: the date in the first record, ',ITM1,
+     +    ', is not that of the first constants, ',IDATE
         STOP 1
       ENDIF
       WRITE(*,*) 'PASS: all records are recognised by KLREAD'
